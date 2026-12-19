@@ -2,8 +2,20 @@ import { ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
+import AttendanceReportPage from "./pages/AttendanceReportPage";
+import AuditLogPage from "./pages/AuditLogPage";
+import ChangePasswordPage from "./pages/ChangePasswordPage";
 import DashboardPage from "./pages/DashboardPage";
+import EmployeeDetailPage from "./pages/EmployeeDetailPage";
+import EmployeeFormPage from "./pages/EmployeeFormPage";
+import EmployeesPage from "./pages/EmployeesPage";
+import ExitsPage from "./pages/ExitsPage";
 import LoginPage from "./pages/LoginPage";
+import MyAttendancePage from "./pages/MyAttendancePage";
+import MyExitPage from "./pages/MyExitPage";
+import MyOnboardingPage from "./pages/MyOnboardingPage";
+import MyProfilePage from "./pages/MyProfilePage";
+import OnboardingPage from "./pages/OnboardingPage";
 
 function Loading() {
   return <div className="flex min-h-screen items-center justify-center text-slate-500">Loading...</div>;
@@ -28,10 +40,6 @@ function RequireHR({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="page-title">{title}</h1>;
-}
-
 export default function App() {
   return (
     <Routes>
@@ -45,7 +53,20 @@ export default function App() {
         }
       >
         <Route index element={<DashboardPage />} />
-        <Route path="employees" element={<RequireHR><Placeholder title="Employees" /></RequireHR>} />
+        <Route path="profile" element={<MyProfilePage />} />
+        <Route path="my-attendance" element={<MyAttendancePage />} />
+        <Route path="my-onboarding" element={<MyOnboardingPage />} />
+        <Route path="my-exit" element={<MyExitPage />} />
+        <Route path="change-password" element={<ChangePasswordPage />} />
+
+        <Route path="employees" element={<RequireHR><EmployeesPage /></RequireHR>} />
+        <Route path="employees/new" element={<RequireHR><EmployeeFormPage /></RequireHR>} />
+        <Route path="employees/:id" element={<RequireHR><EmployeeDetailPage /></RequireHR>} />
+        <Route path="employees/:id/edit" element={<RequireHR><EmployeeFormPage /></RequireHR>} />
+        <Route path="onboarding" element={<RequireHR><OnboardingPage /></RequireHR>} />
+        <Route path="attendance" element={<RequireHR><AttendanceReportPage /></RequireHR>} />
+        <Route path="exits" element={<RequireHR><ExitsPage /></RequireHR>} />
+        <Route path="audit" element={<RequireHR><AuditLogPage /></RequireHR>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
