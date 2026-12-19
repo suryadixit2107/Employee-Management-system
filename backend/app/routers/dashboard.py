@@ -1,0 +1,84 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import get_current_employee, require_hr
+from app.models import Attendance, ChecklistKind, Department, Employee, EmployeeStatus, ExitRequest, User
+from app.routers import exits as exits_router
+from app.routers.attendance import month_attendance, today_status
+from app.routers.employees import to_out
+from app.schemas import CountItem, EmployeeDashboard, HRDashboard
+from app.services.attendance_rules import is_weekend, parse_office_start
+from app.services.checklists import get_checklist
+from app.config import get_settings
+from app.timeutils import today_local
+
+router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+
+
+@router.get("/me", response_model=EmployeeDashboard)
+def employee_dashboard(emp: Employee = Depends(get_current_employee), db: Session = Depends(get_db)):
+    month = today_local().strftime("%Y-%m")
+    pending = [i.title for i in get_checklist(db, emp.id, ChecklistKind.ONBOARDING) if not i.is_done]
+    open_exit = db.scalar(
+        select(ExitRequest)
+        .where(ExitRequest.employee_id == emp.id, ExitRequest.status.in_(exits_router.OPEN_STATUSES))
+        .order_by(ExitRequest.created_at.desc())
+    )
+    return EmployeeDashboard(
+        employee=to_out(emp),
+        today=today_status(emp, db),
+        month_summary=month_attendance(db, emp, month).summary,
+        pending_onboarding_items=pending,
+        open_exit=exits_router.to_out(db, open_exit) if open_exit else None,
+    )
+
+
+@router.get("/hr", response_model=HRDashboard)
+def hr_dashboard(db: Session = Depends(get_db), _: User = Depends(require_hr)):
+    today = today_local()
+
+    by_status = db.execute(select(Employee.status, func.count()).group_by(Employee.status)).all()
+    by_department = db.execute(
+        select(Department.name, func.count(Employee.id))
+        .join(Employee, Employee.department_id == Department.id)
+        .where(Employee.status != EmployeeStatus.EXITED.value)
+        .group_by(Department.name)
+        .order_by(Department.name)
+    ).all()
+
+    # people expected at work today = not exited and already joined
+    expected = db.scalar(
+        select(func.count())
+        .select_from(Employee)
+        .where(Employee.status != EmployeeStatus.EXITED.value, Employee.date_of_joining <= today)
+    )
+    checked_in = db.scalars(
+        select(Attendance)
+        .join(Employee)
+        .where(
+            Attendance.work_date == today,
+            Attendance.check_in.is_not(None),
+            Employee.status != EmployeeStatus.EXITED.value,
+        )
+    ).all()
+    office_start = parse_office_start(get_settings().office_start_time)
+    late = sum(1 for a in checked_in if a.check_in.time() > office_start)
+    absent = 0 if is_weekend(today) else max(expected - len(checked_in), 0)
+
+    open_exits = db.scalar(
+        select(func.count()).select_from(ExitRequest).where(ExitRequest.status.in_(exits_router.OPEN_STATUSES))
+    )
+    status_counts = dict(by_status)
+
+    return HRDashboard(
+        total_employees=sum(status_counts.values()),
+        headcount_by_status=[CountItem(label=s.value, count=status_counts.get(s.value, 0)) for s in EmployeeStatus],
+        headcount_by_department=[CountItem(label=name, count=count) for name, count in by_department],
+        today_present=len(checked_in),
+        today_late=late,
+        today_absent=absent,
+        open_onboardings=status_counts.get(EmployeeStatus.ONBOARDING.value, 0),
+        open_exits=open_exits,
+    )

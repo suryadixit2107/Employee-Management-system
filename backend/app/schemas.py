@@ -220,3 +220,46 @@ class ExitOut(BaseModel):
     closed_at: datetime | None
     checklist_done: int
     checklist_total: int
+
+
+# ---------- dashboard / audit ----------
+
+class EmployeeDashboard(BaseModel):
+    employee: EmployeeOut
+    today: AttendanceDay
+    month_summary: dict[str, int]
+    pending_onboarding_items: list[str]
+    open_exit: ExitOut | None
+
+
+class CountItem(BaseModel):
+    label: str
+    count: int
+
+
+class HRDashboard(BaseModel):
+    total_employees: int
+    headcount_by_status: list[CountItem]
+    headcount_by_department: list[CountItem]
+    today_present: int
+    today_late: int
+    today_absent: int
+    open_onboardings: int
+    open_exits: int
+
+
+class AuditLogOut(BaseModel):
+    id: int
+    actor_email: str | None
+    action: str
+    entity: str
+    entity_id: int | None
+    details: str | None
+    created_at: datetime
+
+
+class AuditPage(BaseModel):
+    items: list[AuditLogOut]
+    total: int
+    page: int
+    page_size: int
