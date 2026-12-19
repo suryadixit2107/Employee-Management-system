@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
+import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 
 function Loading() {
@@ -43,7 +44,7 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Placeholder title="Dashboard" />} />
+        <Route index element={<DashboardPage />} />
         <Route path="employees" element={<RequireHR><Placeholder title="Employees" /></RequireHR>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
