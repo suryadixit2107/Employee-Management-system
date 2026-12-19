@@ -155,3 +155,35 @@ class DocumentOut(ORMModel):
     content_type: str
     size_bytes: int
     uploaded_at: datetime
+
+
+# ---------- attendance ----------
+
+class AttendanceDay(BaseModel):
+    work_date: date
+    check_in: datetime | None = None
+    check_out: datetime | None = None
+    total_hours: float | None = None
+    status: str
+    is_corrected: bool = False
+
+
+class MonthAttendance(BaseModel):
+    month: str
+    days: list[AttendanceDay]
+    summary: dict[str, int]
+
+
+class AttendanceReportRow(AttendanceDay):
+    employee_id: int
+    employee_code: str
+    full_name: str
+    department_name: str | None
+
+
+class AttendanceCorrection(BaseModel):
+    employee_id: int
+    work_date: date
+    check_in: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="HH:MM")
+    check_out: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    reason: str = Field(min_length=5, max_length=500)
