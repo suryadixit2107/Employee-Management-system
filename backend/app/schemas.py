@@ -187,3 +187,36 @@ class AttendanceCorrection(BaseModel):
     check_in: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="HH:MM")
     check_out: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     reason: str = Field(min_length=5, max_length=500)
+
+
+# ---------- exits ----------
+
+class ResignIn(BaseModel):
+    reason: str = Field(min_length=5, max_length=1000)
+    last_working_day: date
+
+
+class HRExitIn(ResignIn):
+    employee_id: int
+
+
+class ExitDecision(BaseModel):
+    hr_note: str | None = Field(default=None, max_length=1000)
+    last_working_day: date | None = None  # HR may change the date when approving
+
+
+class ExitOut(BaseModel):
+    id: int
+    employee_id: int
+    employee_code: str
+    full_name: str
+    initiated_by: str
+    reason: str
+    last_working_day: date
+    status: str
+    hr_note: str | None
+    created_at: datetime
+    approved_at: datetime | None
+    closed_at: datetime | None
+    checklist_done: int
+    checklist_total: int
