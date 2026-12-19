@@ -1,0 +1,36 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All settings come from environment variables (see .env.example).
+
+    Defaults here are only for local development / tests.
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "sqlite:///./ems.db"
+
+    jwt_secret: str = "dev-secret-change-me"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+    cookie_secure: bool = False  # set true when served over https
+
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
+
+    app_timezone: str = "Asia/Kolkata"
+    half_day_hours: float = 4.0
+    office_start_time: str = "09:30"  # check-in after this time counts as late
+
+    upload_dir: str = "./uploads"
+    max_upload_mb: int = 5
+
+    seed_password: str = "Password@123"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
