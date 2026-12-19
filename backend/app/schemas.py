@@ -47,3 +47,82 @@ class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: MeOut
+
+
+# ---------- employees ----------
+
+PHONE_PATTERN = r"^[0-9+\-\s]{7,20}$"
+
+
+class DepartmentOut(ORMModel):
+    id: int
+    name: str
+
+
+class EmployeeCreate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=150)
+    email: EmailStr
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    address: str | None = Field(default=None, max_length=500)
+    department_id: int
+    designation: str = Field(min_length=2, max_length=100)
+    manager_id: int | None = None
+    date_of_joining: date
+    role: str = Field(default="employee", pattern="^(admin|hr|employee)$")
+
+
+class EmployeeUpdate(BaseModel):
+    """HR / Admin edit. Every field is optional; only sent fields change."""
+
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    email: EmailStr | None = None
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    address: str | None = Field(default=None, max_length=500)
+    department_id: int | None = None
+    designation: str | None = Field(default=None, min_length=2, max_length=100)
+    manager_id: int | None = None
+    date_of_joining: date | None = None
+    role: str | None = Field(default=None, pattern="^(admin|hr|employee)$")
+
+
+class SelfUpdate(BaseModel):
+    """What an employee may change on their own profile."""
+
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    address: str | None = Field(default=None, max_length=500)
+
+
+class EmployeeOut(BaseModel):
+    id: int
+    employee_code: str
+    full_name: str
+    email: str
+    phone: str | None
+    address: str | None
+    department_id: int | None
+    department_name: str | None
+    designation: str
+    manager_id: int | None
+    manager_name: str | None
+    date_of_joining: date
+    status: str
+    role: str
+    is_active: bool
+
+
+class EmployeeCreatedOut(BaseModel):
+    employee: EmployeeOut
+    temp_password: str  # shown once to HR so they can share it with the new hire
+
+
+class EmployeePage(BaseModel):
+    items: list[EmployeeOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class EmployeeOption(ORMModel):
+    id: int
+    employee_code: str
+    full_name: str
