@@ -6,7 +6,7 @@ empty. So `docker compose down -v && docker compose up` gives a fresh copy.
 Run manually with:  python -m app.seed
 """
 import random
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,15 +33,15 @@ DEPARTMENTS = ["Engineering", "Human Resources", "Sales"]
 
 # email, name, role, department, designation, manager email, days since joining, status
 PEOPLE = [
-    ("admin@ems.local", "Aarav Kapoor", "admin", "Human Resources", "System Administrator", None, 400, "active"),
-    ("hr@ems.local", "Priya Sharma", "hr", "Human Resources", "HR Manager", "admin@ems.local", 380, "active"),
-    ("ananya.iyer@ems.local", "Ananya Iyer", "employee", "Engineering", "Engineering Lead", "admin@ems.local", 300, "active"),
-    ("rahul.verma@ems.local", "Rahul Verma", "employee", "Engineering", "Software Engineer", "ananya.iyer@ems.local", 200, "active"),
-    ("karan.mehta@ems.local", "Karan Mehta", "employee", "Engineering", "DevOps Engineer", "ananya.iyer@ems.local", 150, "active"),
-    ("sneha.patel@ems.local", "Sneha Patel", "employee", "Sales", "Sales Manager", "hr@ems.local", 250, "active"),
-    ("vikram.singh@ems.local", "Vikram Singh", "employee", "Sales", "Sales Executive", "sneha.patel@ems.local", 120, "active"),
-    ("arjun.nair@ems.local", "Arjun Nair", "employee", "Engineering", "QA Engineer", "ananya.iyer@ems.local", 180, "notice_period"),
-    ("neha.gupta@ems.local", "Neha Gupta", "employee", "Sales", "Sales Executive", "sneha.patel@ems.local", 2, "onboarding"),
+    ("admin@employee.stpl", "Aarav Kapoor", "admin", "Human Resources", "System Administrator", None, 400, "active"),
+    ("hr@employee.stpl", "Priya Sharma", "hr", "Human Resources", "HR Manager", "admin@employee.stpl", 380, "active"),
+    ("ananya.iyer@employee.stpl", "Ananya Iyer", "employee", "Engineering", "Engineering Lead", "admin@employee.stpl", 300, "active"),
+    ("rahul.verma@employee.stpl", "Rahul Verma", "employee", "Engineering", "Software Engineer", "ananya.iyer@employee.stpl", 200, "active"),
+    ("karan.mehta@employee.stpl", "Karan Mehta", "employee", "Engineering", "DevOps Engineer", "ananya.iyer@employee.stpl", 150, "active"),
+    ("sneha.patel@employee.stpl", "Sneha Patel", "employee", "Sales", "Sales Manager", "hr@employee.stpl", 250, "active"),
+    ("vikram.singh@employee.stpl", "Vikram Singh", "employee", "Sales", "Sales Executive", "sneha.patel@employee.stpl", 120, "active"),
+    ("arjun.nair@employee.stpl", "Arjun Nair", "employee", "Engineering", "QA Engineer", "ananya.iyer@employee.stpl", 180, "notice_period"),
+    ("neha.gupta@employee.stpl", "Neha Gupta", "employee", "Sales", "Sales Executive", "sneha.patel@employee.stpl", 2, "onboarding"),
 ]
 
 PHONES = ["98100 11111", "98100 22222", "98100 33333", "98100 44444", "98100 55555",
@@ -119,14 +119,14 @@ def run() -> None:
             seed_attendance(db, emp, rng)
 
         # Arjun has resigned and HR approved it -> notice period with an exit checklist
-        arjun = employees["arjun.nair@ems.local"]
+        arjun = employees["arjun.nair@employee.stpl"]
         db.add(ExitRequest(
             employee_id=arjun.id,
             initiated_by="employee",
             reason="Relocating to another city",
             last_working_day=today + timedelta(days=14),
             status=ExitStatus.APPROVED.value,
-            approved_by_id=employees["hr@ems.local"].user_id,
+            approved_by_id=employees["hr@employee.stpl"].user_id,
             approved_at=now_local(),
         ))
         create_checklist(db, arjun.id, ChecklistKind.EXIT)
