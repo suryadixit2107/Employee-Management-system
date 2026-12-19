@@ -1,0 +1,23 @@
+# env / secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.db
+
+# node
+node_modules/
+dist/
+
+# uploaded files (kept in a docker volume)
+backend/uploads/
+
+# editors
+.vscode/
+.idea/
+.DS_Store
