@@ -126,3 +126,32 @@ class EmployeeOption(ORMModel):
     id: int
     employee_code: str
     full_name: str
+
+
+# ---------- onboarding / checklists / documents ----------
+
+class ChecklistItemOut(ORMModel):
+    id: int
+    kind: str
+    title: str
+    is_done: bool
+    done_at: datetime | None
+
+
+class ChecklistToggle(BaseModel):
+    is_done: bool
+
+
+class OnboardingRow(BaseModel):
+    employee: EmployeeOut
+    done: int
+    total: int
+
+
+class DocumentOut(ORMModel):
+    id: int
+    doc_type: str
+    original_name: str
+    content_type: str
+    size_bytes: int
+    uploaded_at: datetime
