@@ -1,7 +1,7 @@
 """Password hashing (bcrypt) and JWT tokens."""
 import secrets
 import string
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
@@ -33,8 +33,6 @@ def generate_temp_password(length: int = 10) -> str:
 
 def _create_token(user_id: int, token_type: str, expires_in: timedelta, extra: dict | None = None) -> str:
     # tokens use real UTC timestamps (exp/iat are checked by PyJWT)
-    from datetime import datetime, timezone
-
     now = datetime.now(timezone.utc)
     payload = {"sub": str(user_id), "type": token_type, "iat": now, "exp": now + expires_in}
     if extra:
