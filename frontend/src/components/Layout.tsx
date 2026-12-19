@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { labelOf } from "../utils/format";
+
+interface NavItem {
+  to: string;
+  label: string;
+}
+
+const EMPLOYEE_LINKS: NavItem[] = [
+  { to: "/", label: "Dashboard" },
+  { to: "/my-attendance", label: "My attendance" },
+  { to: "/my-onboarding", label: "My onboarding" },
+  { to: "/profile", label: "My profile" },
+  { to: "/my-exit", label: "Resignation" },
+];
+
+const HR_LINKS: NavItem[] = [
+  { to: "/employees", label: "Employees" },
+  { to: "/onboarding", label: "Onboarding" },
+  { to: "/attendance", label: "Attendance" },
+  { to: "/exits", label: "Exits" },
+  { to: "/audit", label: "Audit log" },
+];
+
+export default function Layout() {
+  const { user, isHR, logout } = useAuth();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `block rounded-md px-3 py-2 text-sm ${isActive ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"}`;
+
+  const nav = (
+    <nav className="space-y-1" onClick={() => setMenuOpen(false)}>
+      {EMPLOYEE_LINKS.map((l) => (
+        <NavLink key={l.to} to={l.to} end={l.to === "/"} className={linkClass}>
+          {l.label}
+        </NavLink>
+      ))}
+      {isHR && (
+        <>
+          <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">HR</p>
+          {HR_LINKS.map((l) => (
+            <NavLink key={l.to} to={l.to} className={linkClass}>
+              {l.label}
+            </NavLink>
+          ))}
+        </>
+      )}
+      <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Account</p>
+      <NavLink to="/change-password" className={linkClass}>
+        Change password
+      </NavLink>
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen">
+      {/* top bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4">
+        <div className="flex items-center gap-3">
+          <button
+            className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle menu"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M2 4h16v2H2zM2 9h16v2H2zM2 14h16v2H2z" />
+            </svg>
+          </button>
+          <span className="rounded-md bg-brand-600 px-2 py-1 text-xs font-bold text-white">EMS</span>
+          <span className="hidden font-semibold text-slate-700 sm:inline">Employee Management</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="hidden text-right sm:block">
+            <p className="text-sm font-medium text-slate-700">{user?.employee?.full_name ?? user?.email}</p>
+            <p className="text-xs text-slate-500">{labelOf(user?.role ?? "")}</p>
+          </div>
+          <button className="btn-secondary" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <div className="flex">
+        {/* sidebar on desktop */}
+        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white p-3 md:block md:min-h-[calc(100vh-3.5rem)]">
+          {nav}
+        </aside>
+
+        {/* slide-in menu on mobile */}
+        {menuOpen && (
+          <div className="fixed inset-0 top-14 z-20 bg-black/30 md:hidden" onClick={() => setMenuOpen(false)}>
+            <aside className="h-full w-64 bg-white p-3 shadow-lg" onClick={(e) => e.stopPropagation()}>
+              {nav}
+            </aside>
+          </div>
+        )}
+
+        <main className="min-w-0 flex-1 p-4 md:p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
