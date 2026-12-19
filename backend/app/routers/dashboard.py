@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_employee, require_hr
 from app.models import Attendance, ChecklistKind, Department, Employee, EmployeeStatus, ExitRequest, User
@@ -11,7 +12,6 @@ from app.routers.employees import to_out
 from app.schemas import CountItem, EmployeeDashboard, HRDashboard
 from app.services.attendance_rules import is_weekend, parse_office_start
 from app.services.checklists import get_checklist
-from app.config import get_settings
 from app.timeutils import today_local
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
