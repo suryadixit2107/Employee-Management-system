@@ -1,4 +1,5 @@
 """Password hashing (bcrypt) and JWT tokens."""
+import hashlib
 import secrets
 import string
 from datetime import datetime, timedelta, timezone
@@ -44,8 +45,25 @@ def create_access_token(user_id: int, role: str) -> str:
     return _create_token(user_id, "access", timedelta(minutes=settings.access_token_minutes), {"role": role})
 
 
-def create_refresh_token(user_id: int, token_version: int) -> str:
-    return _create_token(user_id, "refresh", timedelta(days=settings.refresh_token_days), {"ver": token_version})
+def create_refresh_token(user_id: int, token_version: int, remember: bool = True) -> str:
+    return _create_token(
+        user_id, "refresh", timedelta(days=settings.refresh_token_days), {"ver": token_version, "rem": remember}
+    )
+
+
+def password_fingerprint(password_hash: str) -> str:
+    """Short fingerprint of the current password hash.
+
+    Put inside a reset token: once the password changes the fingerprint no longer
+    matches, so every reset link works only once.
+    """
+    return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
+
+
+def create_reset_token(user_id: int, password_hash: str) -> str:
+    return _create_token(
+        user_id, "reset", timedelta(minutes=settings.password_reset_minutes), {"pwf": password_fingerprint(password_hash)}
+    )
 
 
 def decode_token(token: str, expected_type: str) -> dict | None:

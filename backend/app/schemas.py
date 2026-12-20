@@ -13,6 +13,14 @@ class ORMModel(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    # false: the session ends when the browser is closed
+    remember_me: bool = False
+
+
+def _check_strength(value: str) -> str:
+    if not any(c.isdigit() for c in value) or not any(c.isalpha() for c in value):
+        raise ValueError("Password must contain at least one letter and one number")
+    return value
 
 
 class ChangePasswordIn(BaseModel):
@@ -22,9 +30,39 @@ class ChangePasswordIn(BaseModel):
     @field_validator("new_password")
     @classmethod
     def strong_enough(cls, value: str) -> str:
-        if not any(c.isdigit() for c in value) or not any(c.isalpha() for c in value):
-            raise ValueError("Password must contain at least one letter and one number")
-        return value
+        return _check_strength(value)
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ForgotPasswordOut(BaseModel):
+    message: str
+    # only filled while PASSWORD_RESET_SHOW_LINK is on (demo without a mail server)
+    reset_link: str | None = None
+
+
+class ResetTokenInfo(BaseModel):
+    email: str  # masked, e.g. r***a@employee.stpl
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=10, max_length=2000)
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def strong_enough(cls, value: str) -> str:
+        return _check_strength(value)
+
+
+class MessageOut(BaseModel):
+    message: str
+
+
+class TempPasswordOut(BaseModel):
+    temp_password: str  # shown once to HR
 
 
 class EmployeeBrief(ORMModel):

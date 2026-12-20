@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     max_failed_logins: int = 5
     lockout_minutes: int = 15
 
+    # forgot password: a signed, one-time link that expires after this many minutes
+    password_reset_minutes: int = 30
+    # there is no mail server in this project, so for the demo the reset link is shown
+    # on screen (and written to the backend log). Set to false once real email is added.
+    password_reset_show_link: bool = True
+    app_base_url: str = "http://employee.stpl"
+
     app_timezone: str = "Asia/Kolkata"
     half_day_hours: float = 4.0
     office_start_time: str = "09:30"  # check-in after this time counts as late
