@@ -18,6 +18,7 @@ from app.schemas import (
     EmployeePage,
     EmployeeUpdate,
     SelfUpdate,
+    TempPasswordOut,
 )
 from app.security import generate_temp_password, hash_password
 from app.services.checklists import create_checklist
@@ -248,3 +249,28 @@ def reactivate_employee(employee_id: int, db: Session = Depends(get_db), actor: 
     log_action(db, actor, "account_reactivated", "employee", emp.id)
     db.commit()
     return to_out(emp)
+
+
+@router.post("/employees/{employee_id}/reset-password", response_model=TempPasswordOut)
+def reset_employee_password(employee_id: int, db: Session = Depends(get_db), actor: User = Depends(require_hr)):
+    """For someone who cannot use 'Forgot password': HR gives them a new temporary password.
+
+    The employee must change it at the next login. Only an Admin may reset an HR / Admin account.
+    """
+    emp = get_employee_or_404(db, employee_id)
+    if emp.user_id == actor.id:
+        raise AppError(400, "Use 'Change password' to change your own password")
+    if emp.user.role != Role.EMPLOYEE.value and actor.role != Role.ADMIN.value:
+        raise AppError(403, "Only an admin can reset the password of an HR or admin account")
+    if emp.status == EmployeeStatus.EXITED.value:
+        raise AppError(400, "Exited employees cannot log in")
+
+    temp_password = generate_temp_password()
+    emp.user.password_hash = hash_password(temp_password)
+    emp.user.must_change_password = True
+    emp.user.failed_login_attempts = 0
+    emp.user.locked_until = None
+    emp.user.token_version += 1  # sign out every device
+    log_action(db, actor, "password_reset_by_hr", "employee", emp.id)
+    db.commit()
+    return TempPasswordOut(temp_password=temp_password)
