@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { labelOf } from "../utils/format";
+import BrandLogo from "./BrandLogo";
 
 interface NavItem {
   to: string;
@@ -31,11 +32,13 @@ export default function Layout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate("/login", { state: { notice: "You have been signed out." } });
   };
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `block rounded-md px-3 py-2 text-sm ${isActive ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"}`;
+    `block rounded-lg px-3 py-2 text-sm font-medium transition ${
+      isActive ? "bg-brand-600 text-white shadow-sm" : "text-slate-600 hover:bg-brand-50 hover:text-brand-700"
+    }`;
 
   const nav = (
     <nav className="space-y-1" onClick={() => setMenuOpen(false)}>
@@ -64,7 +67,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen">
       {/* top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur">
         <div className="flex items-center gap-3">
           <button
             className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden"
@@ -75,29 +78,44 @@ export default function Layout() {
               <path d="M2 4h16v2H2zM2 9h16v2H2zM2 14h16v2H2z" />
             </svg>
           </button>
-          <span className="rounded-md bg-brand-600 px-2 py-1 text-xs font-bold text-white">EMS</span>
-          <span className="hidden font-semibold text-slate-700 sm:inline">Employee Management</span>
+          <span className="sm:hidden">
+            <BrandLogo showName={false} />
+          </span>
+          <span className="hidden sm:block">
+            <BrandLogo />
+          </span>
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden text-right sm:block">
             <p className="text-sm font-medium text-slate-700">{user?.employee?.full_name ?? user?.email}</p>
-            <p className="text-xs text-slate-500">{labelOf(user?.role ?? "")}</p>
+            <p className="text-xs text-slate-500">{user?.role === "hr" ? "HR" : labelOf(user?.role ?? "")}</p>
           </div>
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-800"
+            aria-hidden="true"
+          >
+            {(user?.employee?.full_name ?? user?.email ?? "?")
+              .split(" ")
+              .map((w) => w[0])
+              .slice(0, 2)
+              .join("")
+              .toUpperCase()}
+          </span>
           <button className="btn-secondary" onClick={handleLogout}>
-            Logout
+            Sign out
           </button>
         </div>
       </header>
 
       <div className="flex">
         {/* sidebar on desktop */}
-        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white p-3 md:block md:min-h-[calc(100vh-3.5rem)]">
+        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white p-3 md:block md:min-h-[calc(100vh-4rem)]">
           {nav}
         </aside>
 
         {/* slide-in menu on mobile */}
         {menuOpen && (
-          <div className="fixed inset-0 top-14 z-20 bg-black/30 md:hidden" onClick={() => setMenuOpen(false)}>
+          <div className="fixed inset-0 top-16 z-20 bg-black/30 md:hidden" onClick={() => setMenuOpen(false)}>
             <aside className="h-full w-64 bg-white p-3 shadow-lg" onClick={(e) => e.stopPropagation()}>
               {nav}
             </aside>

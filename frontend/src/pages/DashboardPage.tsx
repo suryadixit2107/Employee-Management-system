@@ -111,7 +111,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h1 className="page-title">Hello, {user?.employee?.full_name.split(" ")[0] ?? "there"}</h1>
+      <h1 className="page-title">Pranam, {user?.employee?.full_name.split(" ")[0] ?? "there"} 🙏</h1>
       <Alert message={error} />
 
       {data && (
