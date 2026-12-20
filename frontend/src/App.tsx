@@ -10,15 +10,24 @@ import EmployeeDetailPage from "./pages/EmployeeDetailPage";
 import EmployeeFormPage from "./pages/EmployeeFormPage";
 import EmployeesPage from "./pages/EmployeesPage";
 import ExitsPage from "./pages/ExitsPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import LoginPage from "./pages/LoginPage";
 import MyAttendancePage from "./pages/MyAttendancePage";
 import MyExitPage from "./pages/MyExitPage";
 import MyOnboardingPage from "./pages/MyOnboardingPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import OnboardingPage from "./pages/OnboardingPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function Loading() {
-  return <div className="flex min-h-screen items-center justify-center text-slate-500">Loading...</div>;
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-slate-500" role="status">
+      <span className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-oji-red font-display text-base font-extrabold text-white">
+        OJI
+      </span>
+      Loading...
+    </div>
+  );
 }
 
 // only logged-in users; new hires must change the temporary password first
@@ -26,7 +35,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <Loading />;
-  if (!user) return <Navigate to="/login" replace />;
+  // remember where the user wanted to go, so login can send them back there
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (user.must_change_password && location.pathname !== "/change-password") {
     return <Navigate to="/change-password" replace />;
   }
@@ -44,6 +54,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/"
         element={
