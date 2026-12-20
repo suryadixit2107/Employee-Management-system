@@ -34,7 +34,8 @@ def _html(paragraphs: list[str], action: tuple[str, str] | None) -> str:
 <div style="background:linear-gradient(135deg,#EA6020,#C01603);color:#fff;padding:18px 24px;font-weight:700;font-size:16px">
 OJI &middot; Employee Management System</div>
 <div style="padding:24px;font-size:14px;line-height:1.55">{body}</div>
-<div style="padding:14px 24px;background:#F1EFEB;color:#78716c;font-size:12px">This is an automatic message from the OJI People Portal.</div>
+<div style="padding:14px 24px;background:#F1EFEB;color:#78716c;font-size:12px">
+This is an automatic message from the OJI People Portal.</div>
 </div></body></html>"""
 
 
