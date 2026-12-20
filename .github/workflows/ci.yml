@@ -71,7 +71,8 @@ jobs:
             http://localhost/api/auth/login > /dev/null
           echo "login ok"
       - name: Check frontend is served
-        run: curl -fs -H "Host: employee.stpl" http://localhost/ | grep -q '<div id="root">'
+        run: |
+          curl -fs -H "Host: employee.stpl" http://localhost/ | grep -q '<div id="root">'
       - name: Stop stack
         if: always()
         run: docker compose down -v
