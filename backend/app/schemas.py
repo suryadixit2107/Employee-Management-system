@@ -78,6 +78,7 @@ class MeOut(ORMModel):
     email: str
     role: str
     must_change_password: bool
+    is_manager: bool = False  # has direct reports: can approve their leave
     employee: EmployeeBrief | None = None
 
 

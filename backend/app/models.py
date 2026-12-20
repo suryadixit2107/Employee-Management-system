@@ -42,6 +42,19 @@ class ChecklistKind(str, Enum):
     EXIT = "exit"
 
 
+class LeaveType(str, Enum):
+    CASUAL = "casual"
+    SICK = "sick"
+    EARNED = "earned"
+
+
+class LeaveStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+
 class ExitStatus(str, Enum):
     REQUESTED = "requested"
     APPROVED = "approved"   # employee is now in notice period
@@ -73,6 +86,13 @@ class User(Base):
 
     employee: Mapped["Employee"] = relationship(back_populates="user", uselist=False)
 
+    @property
+    def is_manager(self) -> bool:
+        """Has at least one direct report who has not exited (managers approve their team's leave)."""
+        if self.employee is None:
+            return False
+        return any(r.status != EmployeeStatus.EXITED.value for r in self.employee.reports)
+
 
 class Employee(Base):
     __tablename__ = "employees"
@@ -93,7 +113,8 @@ class Employee(Base):
 
     user: Mapped[User] = relationship(back_populates="employee")
     department: Mapped[Department | None] = relationship()
-    manager: Mapped["Employee | None"] = relationship(remote_side="Employee.id")
+    manager: Mapped["Employee | None"] = relationship(remote_side="Employee.id", back_populates="reports")
+    reports: Mapped[list["Employee"]] = relationship(back_populates="manager")
 
 
 class ChecklistItem(Base):
@@ -140,6 +161,28 @@ class Attendance(Base):
     is_corrected: Mapped[bool] = mapped_column(Boolean, default=False)
 
     employee: Mapped[Employee] = relationship()
+
+
+class LeaveRequest(Base):
+    """A leave application. Approved leave shows as "On leave" in attendance."""
+
+    __tablename__ = "leave_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    leave_type: Mapped[str] = mapped_column(String(20))  # casual / sick / earned
+    start_date: Mapped[date] = mapped_column(Date, index=True)
+    end_date: Mapped[date] = mapped_column(Date, index=True)
+    days: Mapped[int] = mapped_column(Integer)  # working days (weekends are not counted)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default=LeaveStatus.PENDING.value, index=True)
+    decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
+
+    employee: Mapped[Employee] = relationship()
+    decided_by: Mapped[User | None] = relationship()
 
 
 class ExitRequest(Base):
