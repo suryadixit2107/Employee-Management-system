@@ -29,11 +29,11 @@ from app.services.attendance_rules import calculate_hours, is_weekend
 from app.services.checklists import create_checklist
 from app.timeutils import now_local, today_local
 
-DEPARTMENTS = ["Engineering", "Human Resources", "Sales"]
+DEPARTMENTS = ["Engineering", "Human Resources", "Sales", "Management"]
 
 # email, name, role, department, designation, manager email, days since joining, status
 PEOPLE = [
-    ("admin@employee.stpl", "Aarav Kapoor", "admin", "Human Resources", "System Administrator", None, 400, "active"),
+    ("admin@employee.stpl", "Aarav Kapoor", "admin", "Management", "CEO", None, 400, "active"),
     ("hr@employee.stpl", "Priya Sharma", "hr", "Human Resources", "HR Manager", "admin@employee.stpl", 380, "active"),
     ("ananya.iyer@employee.stpl", "Ananya Iyer", "employee", "Engineering", "Engineering Lead", "admin@employee.stpl", 300, "active"),
     ("rahul.verma@employee.stpl", "Rahul Verma", "employee", "Engineering", "Software Engineer", "ananya.iyer@employee.stpl", 200, "active"),

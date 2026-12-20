@@ -59,7 +59,7 @@ All seed accounts use the password **`Password@123`** (set by `SEED_PASSWORD` in
 
 | Role | Email | Name | Notes |
 |---|---|---|---|
-| Admin | `admin@employee.stpl` | Aarav Kapoor | full access |
+| Admin | `admin@employee.stpl` | Aarav Kapoor | CEO, full access |
 | HR | `hr@employee.stpl` | Priya Sharma | HR manager |
 | Employee | `ananya.iyer@employee.stpl` | Ananya Iyer | Engineering lead |
 | Employee | `rahul.verma@employee.stpl` | Rahul Verma | Engineering |
