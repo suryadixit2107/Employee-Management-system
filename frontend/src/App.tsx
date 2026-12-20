@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
+import OjiLogo from "./components/OjiLogo";
 import AttendanceReportPage from "./pages/AttendanceReportPage";
 import AuditLogPage from "./pages/AuditLogPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
@@ -22,9 +23,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 function Loading() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-slate-500" role="status">
-      <span className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-oji-red font-display text-base font-extrabold text-white">
-        OJI
-      </span>
+      <OjiLogo variant="mark" className="h-12 w-12 animate-pulse" />
       Loading...
     </div>
   );
