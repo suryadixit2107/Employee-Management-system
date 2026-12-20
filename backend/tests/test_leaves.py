@@ -201,3 +201,13 @@ def test_hr_dashboard_counts_leave(client, hr):
     assert data["pending_leaves"] >= 1  # Vikram's request in the seed data
     if not is_weekend(today_local()):
         assert data["today_on_leave"] >= 1  # Sneha is out sick today in the seed data
+
+
+def test_hr_dashboard_has_a_daily_attendance_trend(client, hr):
+    trend = client.get("/api/dashboard/hr", headers=hr).json()["attendance_trend"]
+    assert 15 <= len(trend) <= 23  # working days in the last 30 days
+    days = [t["work_date"] for t in trend]
+    assert days == sorted(days) and today_local().isoformat() not in days
+    first = trend[0]
+    assert set(first) == {"work_date", "present", "late", "half_day", "on_leave", "absent"}
+    assert all(sum(v for k, v in t.items() if k != "work_date") > 0 for t in trend)

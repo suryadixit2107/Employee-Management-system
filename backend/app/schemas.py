@@ -322,6 +322,15 @@ class CountItem(BaseModel):
     count: int
 
 
+class TrendDay(BaseModel):
+    work_date: date
+    present: int
+    late: int
+    half_day: int
+    on_leave: int
+    absent: int
+
+
 class HRDashboard(BaseModel):
     total_employees: int
     headcount_by_status: list[CountItem]
@@ -333,6 +342,7 @@ class HRDashboard(BaseModel):
     open_onboardings: int
     open_exits: int
     pending_leaves: int
+    attendance_trend: list[TrendDay] = []
 
 
 class AuditLogOut(BaseModel):

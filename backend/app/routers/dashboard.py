@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -17,15 +19,28 @@ from app.models import (
     User,
 )
 from app.routers import exits as exits_router
-from app.routers.attendance import month_attendance, today_status
+from app.routers.attendance import _report_rows, month_attendance, today_status
 from app.routers.employees import to_out
-from app.schemas import CountItem, EmployeeDashboard, HRDashboard
+from app.schemas import CountItem, EmployeeDashboard, HRDashboard, TrendDay
 from app.services.attendance_rules import is_weekend, parse_office_start
 from app.services.checklists import get_checklist
 from app.services.leaves import approved_leave_days
 from app.timeutils import today_local
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+
+TREND_DAYS = 30
+TREND_STATUSES = ("present", "late", "half_day", "on_leave", "absent")
+
+
+def attendance_trend(db: Session, today) -> list[TrendDay]:
+    """Daily status counts for the working days of the last 30 days (today is left out: it is not over yet)."""
+    counts: dict = {}
+    for row in _report_rows(db, today - timedelta(days=TREND_DAYS), today - timedelta(days=1), None):
+        if row.status in TREND_STATUSES:
+            day = counts.setdefault(row.work_date, dict.fromkeys(TREND_STATUSES, 0))
+            day[row.status] += 1
+    return [TrendDay(work_date=day, **values) for day, values in sorted(counts.items())]
 
 
 @router.get("/me", response_model=EmployeeDashboard)
@@ -104,4 +119,5 @@ def hr_dashboard(db: Session = Depends(get_db), _: User = Depends(require_hr)):
         open_onboardings=status_counts.get(EmployeeStatus.ONBOARDING.value, 0),
         open_exits=open_exits,
         pending_leaves=pending_leaves,
+        attendance_trend=attendance_trend(db, today),
     )

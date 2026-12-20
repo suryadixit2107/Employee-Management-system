@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { AttendanceDay, EmployeeDashboardData, HRDashboardData } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import Alert from "../components/Alert";
+import AttendanceTrend from "../components/AttendanceTrend";
 import BarList from "../components/BarList";
 import StatCard from "../components/StatCard";
 import StatusBadge from "../components/StatusBadge";
@@ -87,6 +88,10 @@ function HRSection() {
         <StatCard label="Open onboardings" value={data.open_onboardings} tone="amber" />
         <StatCard label="Open exits" value={data.open_exits} tone="amber" />
         <StatCard label="Total employees" value={data.total_employees} />
+      </div>
+      <div className="card mt-4">
+        <h3 className="mb-1 font-semibold text-slate-700">Attendance trend &middot; last 30 days</h3>
+        <AttendanceTrend days={data.attendance_trend} />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="card">

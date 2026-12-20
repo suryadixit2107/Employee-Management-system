@@ -140,6 +140,16 @@ export interface HRDashboardData {
   open_exits: number;
   today_on_leave: number;
   pending_leaves: number;
+  attendance_trend: TrendDay[];
+}
+
+export interface TrendDay {
+  work_date: string;
+  present: number;
+  late: number;
+  half_day: number;
+  on_leave: number;
+  absent: number;
 }
 
 export interface EmployeeDashboardData {
