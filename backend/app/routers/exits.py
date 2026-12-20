@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import notifications
 from app.audit import log_action
 from app.database import get_db
 from app.deps import get_current_employee, get_current_user, is_hr, require_hr
@@ -78,6 +79,7 @@ def resign(data: ResignIn, emp: Employee = Depends(get_current_employee), db: Se
     db.add(exit_req)
     log_action(db, emp.user, "resignation_submitted", "employee", emp.id)
     db.commit()
+    notifications.resignation_submitted(db, exit_req)
     return to_out(db, exit_req)
 
 
@@ -96,6 +98,7 @@ def start_exit(data: HRExitIn, db: Session = Depends(get_db), actor: User = Depe
     db.refresh(exit_req)
     _approve(db, exit_req, actor)
     db.commit()
+    notifications.exit_started_by_hr(exit_req)
     return to_out(db, exit_req)
 
 
@@ -131,6 +134,7 @@ def approve_exit(exit_id: int, data: ExitDecision, db: Session = Depends(get_db)
     exit_req.hr_note = data.hr_note
     _approve(db, exit_req, actor)
     db.commit()
+    notifications.resignation_decided(exit_req)
     return to_out(db, exit_req)
 
 
@@ -143,6 +147,7 @@ def reject_exit(exit_id: int, data: ExitDecision, db: Session = Depends(get_db),
     exit_req.hr_note = data.hr_note
     log_action(db, actor, "exit_rejected", "employee", exit_req.employee_id)
     db.commit()
+    notifications.resignation_decided(exit_req)
     return to_out(db, exit_req)
 
 
@@ -156,4 +161,5 @@ def close_exit(exit_id: int, db: Session = Depends(get_db), actor: User = Depend
         raise AppError(400, "All exit checklist items must be done first")
     complete_exit(db, exit_req, actor)
     db.commit()
+    notifications.exit_completed(exit_req)
     return to_out(db, exit_req)

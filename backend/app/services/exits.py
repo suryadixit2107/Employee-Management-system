@@ -29,4 +29,8 @@ def close_due_exits(db: Session) -> int:
         complete_exit(db, exit_req, actor=None)
     if due:
         db.commit()
+        from app.notifications import exit_completed
+
+        for exit_req in due:
+            exit_completed(exit_req)
     return len(due)

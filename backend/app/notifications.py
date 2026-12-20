@@ -103,3 +103,73 @@ def leave_decided(leave) -> None:
         paragraphs,
         ("View my leave", link("/my-leave")),
     )
+
+
+# ---------- exits ----------
+
+def _day(value) -> str:
+    return value.strftime("%d %b %Y")
+
+
+def resignation_submitted(db: Session, exit_req) -> None:
+    emp = exit_req.employee
+    to = hr_emails(db)
+    if emp.manager and emp.manager.user.is_active:
+        to.append(emp.manager.user.email)
+    to = [e for e in dict.fromkeys(to) if e != emp.user.email]
+    send_email(
+        to,
+        f"Resignation from {emp.full_name}",
+        [
+            f"{emp.full_name} ({emp.employee_code}) has submitted their resignation.",
+            f"Proposed last working day: {_day(exit_req.last_working_day)}.",
+            f"Reason: {exit_req.reason}",
+        ],
+        ("Review exits", link("/exits")),
+    )
+
+
+def exit_started_by_hr(exit_req) -> None:
+    emp = exit_req.employee
+    send_email(
+        emp.user.email,
+        "Your exit process has started",
+        [
+            f"Hi {first_name(emp)}, HR has started your exit process.",
+            f"Your last working day is {_day(exit_req.last_working_day)}. "
+            "You are now in your notice period; HR will go through the exit checklist with you.",
+        ],
+        ("Open the portal", link("/my-exit")),
+    )
+
+
+def resignation_decided(exit_req) -> None:
+    emp = exit_req.employee
+    approved = exit_req.status == "approved"
+    paragraphs = [
+        f"Hi {first_name(emp)}, HR has {'approved' if approved else 'rejected'} your resignation."
+    ]
+    if approved:
+        paragraphs.append(
+            f"Your last working day is {_day(exit_req.last_working_day)}. You are now in your notice period."
+        )
+    if exit_req.hr_note:
+        paragraphs.append(f"Note from HR: {exit_req.hr_note}")
+    send_email(
+        emp.user.email,
+        f"Your resignation has been {'approved' if approved else 'rejected'}",
+        paragraphs,
+        ("Open the portal", link("/my-exit")),
+    )
+
+
+def exit_completed(exit_req) -> None:
+    emp = exit_req.employee
+    send_email(
+        emp.user.email,
+        "Your exit is complete",
+        [
+            f"Hi {first_name(emp)}, your exit from OJI is complete and your portal access has been closed.",
+            "Thank you for your time with us. We wish you all the best!",
+        ],
+    )
