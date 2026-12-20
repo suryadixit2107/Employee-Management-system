@@ -44,6 +44,9 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"   # the only port published to the host
+      # public entry for scripts/start-public-link.ps1 (no prometheus). Bound to 127.0.0.1, so
+      # other machines on the network cannot reach it: only the tunnel on this computer can.
+      - "127.0.0.1:8080:8080"
     depends_on:
       backend:
         condition: service_healthy

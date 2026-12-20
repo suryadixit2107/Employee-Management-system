@@ -51,6 +51,25 @@ docker compose up --build
 
 `-v` removes the database and uploads volumes, so the seed data is loaded again on start.
 
+### Share a public link (phones, anyone with the link)
+
+`http://employee.stpl` only works on this computer (it comes from the hosts file). To let anyone open
+the app from any phone or browser, start a free Cloudflare quick tunnel (no account needed):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-public-link.ps1   # prints + copies https://<random>.trycloudflare.com
+powershell -ExecutionPolicy Bypass -File scripts\stop-public-link.ps1    # turns the link off
+```
+
+- The tunnel runs on Windows itself (not in Docker: Docker Desktop kept dropping its connection) and
+  points at `127.0.0.1:8080`, a second nginx entry that is not reachable from the network and does not
+  expose Prometheus.
+- The link works while this computer is on, awake and online. It **changes every time the tunnel
+  restarts** (e.g. after a reboot): run the script again and share the new link.
+- Anyone with the link can sign in with the seed accounts, so set a random `JWT_SECRET` in `.env`
+  before sharing (the default value is public in this repo).
+- For a permanent link, deploy the stack to a cloud host instead.
+
 ---
 
 ## 2. Seed accounts
