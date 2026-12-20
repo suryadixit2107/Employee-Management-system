@@ -6,7 +6,7 @@ import CorrectionModal from "../components/CorrectionModal";
 import StatusBadge from "../components/StatusBadge";
 import { currentMonth, formatDate, formatTime, todayISO } from "../utils/format";
 
-const STATUSES = ["present", "late", "half_day", "absent", "working", "weekend"];
+const STATUSES = ["present", "late", "half_day", "absent", "on_leave", "working", "weekend"];
 
 export default function AttendanceReportPage() {
   const [departments, setDepartments] = useState<Department[]>([]);

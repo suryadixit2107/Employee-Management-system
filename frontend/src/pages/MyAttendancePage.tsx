@@ -31,11 +31,12 @@ export default function MyAttendancePage() {
 
       {data && (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <StatCard label="Present" value={data.summary.present} tone="green" />
             <StatCard label="Late" value={data.summary.late} tone="amber" />
             <StatCard label="Half day" value={data.summary.half_day} tone="amber" />
             <StatCard label="Absent" value={data.summary.absent} tone="red" />
+            <StatCard label="On leave" value={data.summary.on_leave ?? 0} />
           </div>
 
           <div className="table-wrap">

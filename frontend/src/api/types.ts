@@ -16,6 +16,7 @@ export interface Me {
   email: string;
   role: Role;
   must_change_password: boolean;
+  is_manager: boolean;
   employee: EmployeeBrief | null;
 }
 
@@ -137,6 +138,8 @@ export interface HRDashboardData {
   today_absent: number;
   open_onboardings: number;
   open_exits: number;
+  today_on_leave: number;
+  pending_leaves: number;
 }
 
 export interface EmployeeDashboardData {
@@ -155,4 +158,40 @@ export interface AuditLog {
   entity_id: number | null;
   details: string | null;
   created_at: string;
+}
+
+export type LeaveType = "casual" | "sick" | "earned";
+export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
+
+export interface LeaveRequest {
+  id: number;
+  employee_id: number;
+  employee_code: string;
+  full_name: string;
+  department_name: string | null;
+  leave_type: LeaveType;
+  start_date: string;
+  end_date: string;
+  days: number;
+  reason: string;
+  status: LeaveStatus;
+  decided_by_name: string | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  created_at: string;
+  can_decide: boolean;
+}
+
+export interface LeaveBalance {
+  leave_type: LeaveType;
+  quota: number;
+  used: number;
+  pending: number;
+  available: number;
+}
+
+export interface MyLeaves {
+  year: number;
+  balances: LeaveBalance[];
+  requests: LeaveRequest[];
 }

@@ -12,6 +12,7 @@ interface NavItem {
 const EMPLOYEE_LINKS: NavItem[] = [
   { to: "/", label: "Dashboard" },
   { to: "/my-attendance", label: "My attendance" },
+  { to: "/my-leave", label: "My leave" },
   { to: "/my-onboarding", label: "My onboarding" },
   { to: "/profile", label: "My profile" },
   { to: "/my-exit", label: "Resignation" },
@@ -47,9 +48,18 @@ export default function Layout() {
           {l.label}
         </NavLink>
       ))}
+      {(isHR || user?.is_manager) && (
+        <>
+          <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            {isHR ? "HR" : "Team"}
+          </p>
+          <NavLink to="/leave" className={linkClass}>
+            Leave requests
+          </NavLink>
+        </>
+      )}
       {isHR && (
         <>
-          <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">HR</p>
           {HR_LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className={linkClass}>
               {l.label}

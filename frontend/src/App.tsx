@@ -12,9 +12,11 @@ import EmployeeFormPage from "./pages/EmployeeFormPage";
 import EmployeesPage from "./pages/EmployeesPage";
 import ExitsPage from "./pages/ExitsPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import LeaveApprovalsPage from "./pages/LeaveApprovalsPage";
 import LoginPage from "./pages/LoginPage";
 import MyAttendancePage from "./pages/MyAttendancePage";
 import MyExitPage from "./pages/MyExitPage";
+import MyLeavePage from "./pages/MyLeavePage";
 import MyOnboardingPage from "./pages/MyOnboardingPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import OnboardingPage from "./pages/OnboardingPage";
@@ -49,6 +51,13 @@ function RequireHR({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+// HR, admin and managers with direct reports
+function RequireApprover({ children }: { children: ReactNode }) {
+  const { user, isHR } = useAuth();
+  if (!isHR && !user?.is_manager) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -66,6 +75,8 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="profile" element={<MyProfilePage />} />
         <Route path="my-attendance" element={<MyAttendancePage />} />
+        <Route path="my-leave" element={<MyLeavePage />} />
+        <Route path="leave" element={<RequireApprover><LeaveApprovalsPage /></RequireApprover>} />
         <Route path="my-onboarding" element={<MyOnboardingPage />} />
         <Route path="my-exit" element={<MyExitPage />} />
         <Route path="change-password" element={<ChangePasswordPage />} />

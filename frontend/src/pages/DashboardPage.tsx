@@ -30,7 +30,7 @@ function CheckInCard({ today, onChange }: { today: AttendanceDay; onChange: () =
     <div className="card">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-semibold text-slate-700">Today - {formatDate(today.work_date)}</h2>
-        <StatusBadge status={today.check_in ? today.status : "not checked in"} />
+        <StatusBadge status={today.check_in || today.status === "on_leave" ? today.status : "not checked in"} />
       </div>
       <Alert message={error} />
       <div className="mb-4 grid grid-cols-3 gap-2 text-center text-sm">
@@ -47,6 +47,9 @@ function CheckInCard({ today, onChange }: { today: AttendanceDay; onChange: () =
           <p className="font-medium">{today.total_hours ?? "-"}</p>
         </div>
       </div>
+      {!today.check_in && today.status === "on_leave" && (
+        <p className="mb-2 text-center text-sm text-violet-700">You are on approved leave today. Rest well!</p>
+      )}
       {!today.check_in && (
         <button className="btn-primary w-full" disabled={busy} onClick={() => act("check-in")}>
           Check in
@@ -76,8 +79,14 @@ function HRSection() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Present today" value={data.today_present} tone="green" />
         <StatCard label="Absent today" value={data.today_absent} tone="red" />
+        <StatCard label="On leave today" value={data.today_on_leave} />
+        <StatCard label="Pending leave requests" value={data.pending_leaves} tone="amber" />
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Late today" value={data.today_late} tone="amber" />
         <StatCard label="Open onboardings" value={data.open_onboardings} tone="amber" />
         <StatCard label="Open exits" value={data.open_exits} tone="amber" />
+        <StatCard label="Total employees" value={data.total_employees} />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="card">
@@ -87,9 +96,6 @@ function HRSection() {
         <div className="card">
           <h3 className="mb-3 font-semibold text-slate-700">Headcount by department</h3>
           <BarList items={data.headcount_by_department} />
-          <p className="mt-3 text-xs text-slate-500">
-            Late today: {data.today_late} &middot; Total employees: {data.total_employees}
-          </p>
         </div>
       </div>
     </section>
@@ -125,10 +131,12 @@ export default function DashboardPage() {
               <p>Late: <b>{data.month_summary.late}</b></p>
               <p>Half day: <b>{data.month_summary.half_day}</b></p>
               <p>Absent: <b>{data.month_summary.absent}</b></p>
+              <p>On leave: <b>{data.month_summary.on_leave ?? 0}</b></p>
             </div>
-            <Link to="/my-attendance" className="mt-4 inline-block text-sm text-brand-600 hover:underline">
-              View attendance &rarr;
-            </Link>
+            <div className="mt-4 flex gap-4 text-sm">
+              <Link to="/my-attendance" className="text-brand-600 hover:underline">View attendance &rarr;</Link>
+              <Link to="/my-leave" className="text-brand-600 hover:underline">Apply for leave &rarr;</Link>
+            </div>
           </div>
 
           <div className="card">
