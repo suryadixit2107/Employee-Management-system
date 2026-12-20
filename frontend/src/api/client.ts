@@ -63,12 +63,17 @@ async function send(path: string, options: Options): Promise<Response> {
     body = JSON.stringify(options.body);
   }
 
-  return fetch(`/api${path}`, {
-    method: options.method ?? "GET",
-    headers,
-    body,
-    credentials: "same-origin",
-  });
+  try {
+    return await fetch(`/api${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body,
+      credentials: "same-origin",
+    });
+  } catch {
+    // network down, server not reachable, ...
+    throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
+  }
 }
 
 async function errorFrom(res: Response): Promise<ApiError> {
