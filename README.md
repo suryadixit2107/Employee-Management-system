@@ -6,6 +6,17 @@ process exits. Everything runs in Docker and opens at **http://employee.stpl**.
 
 ![stack](https://img.shields.io/badge/React-TypeScript-blue) ![api](https://img.shields.io/badge/FastAPI-Python%203.12-green) ![db](https://img.shields.io/badge/PostgreSQL-16-336791) ![proxy](https://img.shields.io/badge/Nginx-reverse%20proxy-009639)
 
+## Live demo
+
+**👉 https://benefits-arts-proceed-subscribers.trycloudflare.com**
+
+Sign in with `hr@employee.stpl` / `Password@123` (or open **Demo accounts** on the login page and pick one).
+Works on phones and in private browser windows.
+
+> The demo runs on the author's computer through a Cloudflare tunnel, so it is online only while that
+> computer is on, and the link changes when the tunnel restarts. If it does not open, run the app
+> locally with the Quick start below.
+
 ---
 
 ## 1. Quick start
