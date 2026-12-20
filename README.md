@@ -91,11 +91,11 @@ All seed accounts use the password **`Password@123`** (set by `SEED_PASSWORD` in
 |---|---|---|---|
 | Admin | `admin@employee.stpl` | Aarav Kapoor | CEO, full access |
 | HR | `hr@employee.stpl` | Priya Sharma | HR manager |
-| Employee | `ananya.iyer@employee.stpl` | Ananya Iyer | Engineering lead |
-| Employee | `rahul.verma@employee.stpl` | Rahul Verma | Engineering |
-| Employee | `karan.mehta@employee.stpl` | Karan Mehta | Engineering |
-| Employee | `sneha.patel@employee.stpl` | Sneha Patel | Sales manager |
-| Employee | `vikram.singh@employee.stpl` | Vikram Singh | Sales |
+| Employee | `ananya.iyer@employee.stpl` | Ananya Iyer | Engineering lead, manager of Rahul, Karan and Arjun (approves their leave) |
+| Employee | `rahul.verma@employee.stpl` | Rahul Verma | Engineering; 2 days of approved casual leave in the past |
+| Employee | `karan.mehta@employee.stpl` | Karan Mehta | Engineering; earned leave booked for later |
+| Employee | `sneha.patel@employee.stpl` | Sneha Patel | Sales manager of Vikram and Neha (sees **Leave requests**); on sick leave today |
+| Employee | `vikram.singh@employee.stpl` | Vikram Singh | Sales; a **pending** leave request waiting for Sneha / HR |
 | Employee | `arjun.nair@employee.stpl` | Arjun Nair | **Notice period** (approved exit) |
 | Employee | `neha.gupta@employee.stpl` | Neha Gupta | **Onboarding** (2 of 5 items done) |
 
@@ -113,6 +113,7 @@ Every employee has about 35 days of attendance history (some late days, half day
 | http://employee.stpl/api/openapi.json | OpenAPI spec (a copy is in [`docs/openapi.json`](docs/openapi.json)) |
 | http://employee.stpl/api/health | health check (also checks the database) |
 | http://employee.stpl/prometheus/ | Prometheus, scraping the backend metrics |
+| http://employee.stpl/mail/ | Mailpit inbox: every email the app sends (welcome, password reset, leave, exit) lands here |
 
 ---
 
@@ -127,14 +128,15 @@ Every employee has about 35 days of attendance history (some late days, half day
             |  proxy        |  nginx
             |  (port 80)    |
             +---------------+
-              |     |     \
-   /          |     | /api \ /prometheus/
-              v     v       v
-     +----------+ +---------+ +------------+
-     | frontend | | backend | | prometheus |
-     | nginx +  | | FastAPI | |            |
-     | React    | |         |<-- scrapes /api/metrics
-     +----------+ +---------+ +------------+
+              |     |     \         \
+   /          |     | /api \ /prometheus/  \ /mail/
+              v     v       v               v
+     +----------+ +---------+ +------------+ +---------+
+     | frontend | | backend | | prometheus | | mailpit |
+     | nginx +  | | FastAPI | |            | |  inbox  |
+     | React    | |         |<-- scrapes /api/metrics  |
+     +----------+ +---------+ +------------+ +---------+
+                       |   \________ SMTP :1025 ______^
                        |
                        v
                   +---------+
@@ -149,6 +151,7 @@ Every employee has about 35 days of attendance history (some late days, half day
 | `backend` | `backend/Dockerfile` (python 3.12 slim) | no | runs migrations + seed on start, then uvicorn |
 | `db` | `postgres:16-alpine` | no | healthcheck with `pg_isready`, data in volume `db_data` |
 | `prometheus` | `prom/prometheus` | no | reached through the proxy at `/prometheus/` |
+| `mailpit` | `axllent/mailpit` | no | catches all outgoing email (SMTP on 1025); inbox at `/mail/` |
 
 Start-up order is controlled with healthchecks:
 `db` (healthy) -> `backend` (healthy, `/api/health` returns 200) -> `proxy`.
@@ -173,6 +176,8 @@ Start-up order is controlled with healthchecks:
 | Monitoring | prometheus-fastapi-instrumentator + Prometheus | request count / latency metrics with 3 lines of code |
 | Tests | pytest + FastAPI TestClient | fast tests on SQLite, run inside the backend container |
 | CI | GitHub Actions | lint, tests, frontend build, docker build and a smoke test on every push |
+| Email | Python `smtplib` + Mailpit | the standard library is enough to send mail; Mailpit catches every message in Docker so nothing reaches real inboxes, and swapping `SMTP_HOST` for a real provider is the only change for production |
+| Dark mode | Tailwind `darkMode: "class"` + CSS variables | the grey / status scales are variables re-stepped under `.dark`, so the whole app switches without a `dark:` class on every element |
 
 ---
 
@@ -192,8 +197,8 @@ call every HR endpoint as an employee and expect `403`.
    - change password screen; new hires are forced to change their temporary password
    - **forgot password**: a signed reset link that expires after `PASSWORD_RESET_MINUTES` (30) and works
      only once (it is tied to the current password hash). The answer is the same for unknown emails.
-     There is no mail server, so while `PASSWORD_RESET_SHOW_LINK=true` the link is shown on screen and
-     written to the backend log. A reset also unlocks the account and signs out every device.
+     The link is emailed (see **Email notifications**); while `PASSWORD_RESET_SHOW_LINK=true` it is also
+     shown on screen as a demo shortcut. A reset also unlocks the account and signs out every device.
    - **HR password reset**: HR gives an employee a new temporary password (Admin only for HR / Admin accounts)
    - login page: show / hide password, Caps Lock warning, "keep me signed in" (otherwise the session
      ends when the browser closes), a warning 2 attempts before lockout with the minutes left,
@@ -209,7 +214,8 @@ call every HR endpoint as an employee and expect `403`.
    HR can mark the employee *Active* only when every item is done.
 4. **Attendance** - check-in / check-out once per day, time taken from the server clock.
    Hours are calculated; under `HALF_DAY_HOURS` (default 4) is a *Half day*; check-in after
-   `OFFICE_START_TIME` (default 09:30) is *Late*; no check-in on a weekday is *Absent*.
+   `OFFICE_START_TIME` (default 09:30) is *Late*; no check-in on a weekday is *Absent*, or *On leave*
+   when the day is covered by approved leave.
    Employees see a monthly table. HR sees a daily view (date range, department and status filters),
    can correct an entry with a required reason (saved in the audit log) and can export a month to CSV.
 5. **Exit** - employee submits a resignation (reason + proposed last day) or HR starts an exit.
@@ -217,15 +223,31 @@ call every HR endpoint as an employee and expect `403`.
    the checklist is done, or it closes automatically after the last working day -> *Exited*, login
    blocked, records kept.
 6. **Dashboard** - Employee: today's check-in card, this month's summary, pending onboarding items.
-   HR / Admin: also present / absent / late today, open onboardings and exits, headcount by status
-   and by department.
+   HR / Admin: also present / absent / late / on leave today, pending leave requests, open
+   onboardings and exits, a 30-day attendance trend chart, and headcount by status and by department.
 
 ### Bonus (done)
 
+- **Leave management** - *Casual*, *Sick* and *Earned* leave with yearly quotas (12 / 10 / 15 working
+  days, set in `.env`). Employees apply on **My leave** and see their balance (used, waiting, left).
+  The employee's **manager or HR** approves or rejects (a reason is required to reject) on
+  **Leave requests**; managers see only their direct reports, and nobody decides their own leave.
+  Weekends are not counted, casual / earned leave cannot start in the past, sick leave can be
+  applied up to 30 days after, overlapping requests are refused, and pending days are held from the
+  balance. Pending leave, or approved leave that has not started, can be cancelled. Approved leave
+  shows as **On leave** in attendance, the HR report (filter by status) and the dashboards.
+- **Email notifications** - sent with `smtplib` to **Mailpit**, a mail catcher running in Docker:
+  open **http://employee.stpl/mail/** to read them. Emails: welcome with the temporary password,
+  password reset link, HR password reset, leave applied (to the manager and HR), leave approved /
+  rejected, resignation submitted (to HR and the manager), exit started / approved / rejected /
+  completed. Sending happens in a background thread after the database commit, so a slow mail server
+  never slows the API. Set `SMTP_HOST` to a real server to send real mail (empty = log only).
+- **Dark mode** - light / dark / system toggle in the header and on the sign-in pages. The choice is
+  saved per device and applied before the first paint, so there is no white flash.
 - **Audit log** - read-only screen: attendance corrections, status changes, role changes, account
   changes, password changes, lockouts.
-- **Automated tests** - 89 tests: unit tests for the attendance rules, API tests for auth, role
-  checks and the main flows.
+- **Automated tests** - 113 tests: unit tests for the attendance rules, API tests for auth, role
+  checks, leave rules, emails and the main flows.
   ```bash
   docker compose run --rm backend pytest
   ```
@@ -234,15 +256,13 @@ call every HR endpoint as an employee and expect `403`.
 - **Health and metrics** - `/api/health` (checks the DB too) and Prometheus metrics, with a
   Prometheus container in the compose file.
 - **Basic accessibility** - every form input has a label, keyboard focus rings, modals close with Esc.
-- **Simple charts** - headcount bars on the HR dashboard (plain CSS, no chart library).
+- **Simple charts** - headcount bars and a 30-day attendance trend (stacked columns with a legend,
+  hover / keyboard tooltip and a table view) on the HR dashboard, in plain CSS, no chart library.
 
 ### Not done
 
-- Leave management (so there is no *On leave* status in attendance yet)
-- Holiday calendar (only Saturday / Sunday are treated as non-working days)
-- Email notifications (the password reset link is shown on screen / in the log instead)
-- HTTPS with a self-signed certificate
-- Dark mode
+- Holiday calendar (only Saturday / Sunday are treated as non-working days, also for leave)
+- HTTPS with a self-signed certificate (the public link is served over HTTPS by Cloudflare)
 - Grafana dashboard (Prometheus only)
 
 ---
@@ -267,6 +287,9 @@ call every HR endpoint as an employee and expect `403`.
 - **Uploaded files** are stored in a Docker volume (`uploads`) with random file names; the original
   name is kept in the database.
 - **Exited employees** are not shown in the attendance report / export (their old records are kept).
+- **Leave** counts working days only and is charged to the year it starts in (a request cannot cross
+  into the next year). A check-in on a leave day wins: the day shows as worked, not *On leave*.
+- **Who approves leave**: the employee's manager (`manager_id`) or any HR / Admin user.
 - **Employee ID** format is `EMP0001`, generated from the database id.
 
 ---
@@ -276,7 +299,8 @@ call every HR endpoint as an employee and expect `403`.
 - No `package-lock.json` is committed yet, so `npm install` in the frontend image may pick newer
   patch versions within the `^` ranges in `package.json`.
 - The access token is kept in memory, so each new browser tab calls `/api/auth/refresh` once on load.
-- Prometheus has no login; it is only meant for local use.
+- Prometheus and the Mailpit inbox have no login; they are only meant for local use (both are
+  blocked on the public link).
 - The CSV export and attendance report build rows in Python; fine for a small company, would need
   pagination / SQL aggregation for thousands of employees.
 
@@ -308,8 +332,10 @@ call every HR endpoint as an employee and expect `403`.
 |   |   |-- security.py       bcrypt + JWT
 |   |   |-- errors.py         consistent error format
 |   |   |-- seed.py           seed data
+|   |   |-- mailer.py         builds and sends emails (SMTP in a background thread)
+|   |   |-- notifications.py  the emails the app sends
 |   |   |-- routers/          one file per feature
-|   |   `-- services/         attendance rules, checklists, exit logic
+|   |   `-- services/         attendance rules, leave rules, checklists, exit logic
 |   `-- tests/                pytest
 |-- monitoring/prometheus.yml
 |-- docs/                     ER diagram + OpenAPI spec
@@ -333,6 +359,7 @@ Full interactive docs: **http://employee.stpl/api/docs**. Every error has the sa
 | Onboarding | `GET /api/onboarding`, `GET /api/employees/{id}/checklist?kind=`, `PATCH /api/checklist-items/{id}`, `POST /api/employees/{id}/activate`, documents upload / list / download |
 | Attendance | `POST /api/attendance/check-in`, `/check-out`, `GET /today`, `GET /me?month=`, `GET /report`, `PUT /correct`, `GET /export?month=` |
 | Exits | `POST /api/exits/resign`, `POST /api/exits`, `GET /api/exits`, `POST /api/exits/{id}/approve`, `/reject`, `/close` |
+| Leave | `POST /api/leaves`, `GET /api/leaves/me`, `GET /api/leaves?status=` (manager / HR), `POST /api/leaves/{id}/approve`, `/reject`, `/cancel` |
 | Dashboard | `GET /api/dashboard/me`, `GET /api/dashboard/hr` |
 | Audit | `GET /api/audit-logs` |
 | Ops | `GET /api/health`, metrics at `/api/metrics` (internal only, blocked at the proxy) |

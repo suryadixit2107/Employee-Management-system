@@ -13,6 +13,8 @@ erDiagram
     employees ||--o{ documents : uploads
     employees ||--o{ attendance : records
     employees ||--o{ exit_requests : has
+    employees ||--o{ leave_requests : applies
+    users ||--o{ leave_requests : "decided"
     users ||--o{ audit_logs : "did"
 
     departments {
@@ -88,6 +90,20 @@ erDiagram
         datetime approved_at
         datetime closed_at
     }
+    leave_requests {
+        int id PK
+        int employee_id FK
+        string leave_type "casual / sick / earned"
+        date start_date
+        date end_date
+        int days "working days, weekends not counted"
+        text reason
+        string status "pending / approved / rejected / cancelled"
+        int decided_by_id FK
+        datetime decided_at
+        text decision_note
+        datetime created_at
+    }
     audit_logs {
         int id PK
         int actor_id FK "null = system"
@@ -107,6 +123,9 @@ erDiagram
   guarantees one check-in per day. Status (present / late / half day / absent) is **not stored**;
   it is calculated when reading, so changing `HALF_DAY_HOURS` applies to old data too.
 - **Absent days have no row.** A working day without an attendance row is shown as absent.
+- **leave_requests** stores `days` at apply time. Balances are not stored: they are summed from
+  approved and pending requests of the year, so they can never drift. Approved leave makes a
+  working day without a check-in show as *On leave* instead of *Absent*.
 - **checklist_items** is used for both onboarding and exit checklists (`kind` column). Items are
   copied from a template in `backend/app/services/checklists.py` when the checklist is created.
 - **Nothing is deleted.** Deactivating sets `users.is_active = false`; exiting sets
