@@ -1,6 +1,7 @@
-# Employee Management System (EMS)
+# OJI Employee Management System (EMS)
 
-A small full-stack app for an HR team: sign in, onboard new hires, track daily attendance and
+A small full-stack app for an HR team, styled after the OJI brand (ojionline.in: warm orange, deep red,
+cream backgrounds, the Wix Madefor font served from the app itself): sign in, onboard new hires, track daily attendance and
 process exits. Everything runs in Docker and opens at **http://employee.stpl**.
 
 ![stack](https://img.shields.io/badge/React-TypeScript-blue) ![api](https://img.shields.io/badge/FastAPI-Python%203.12-green) ![db](https://img.shields.io/badge/PostgreSQL-16-336791) ![proxy](https://img.shields.io/badge/Nginx-reverse%20proxy-009639)
@@ -159,6 +160,14 @@ call every HR endpoint as an employee and expect `403`.
    - short-lived JWT access token + refresh token in an http-only, SameSite=Strict cookie
    - logout (invalidates refresh tokens using `token_version`)
    - change password screen; new hires are forced to change their temporary password
+   - **forgot password**: a signed reset link that expires after `PASSWORD_RESET_MINUTES` (30) and works
+     only once (it is tied to the current password hash). The answer is the same for unknown emails.
+     There is no mail server, so while `PASSWORD_RESET_SHOW_LINK=true` the link is shown on screen and
+     written to the backend log. A reset also unlocks the account and signs out every device.
+   - **HR password reset**: HR gives an employee a new temporary password (Admin only for HR / Admin accounts)
+   - login page: show / hide password, Caps Lock warning, "keep me signed in" (otherwise the session
+     ends when the browser closes), a warning 2 attempts before lockout with the minutes left,
+     return to the page you asked for after login, and one-click demo accounts for reviewers
    - account locks for 15 minutes after 5 wrong passwords
    - deactivated or exited employees cannot log in, and their existing tokens stop working at once
 2. **Employee directory** - create, view, edit, deactivate / reactivate; search by name or ID;
@@ -185,7 +194,7 @@ call every HR endpoint as an employee and expect `403`.
 
 - **Audit log** - read-only screen: attendance corrections, status changes, role changes, account
   changes, password changes, lockouts.
-- **Automated tests** - 76 tests: unit tests for the attendance rules, API tests for auth, role
+- **Automated tests** - 89 tests: unit tests for the attendance rules, API tests for auth, role
   checks and the main flows.
   ```bash
   docker compose run --rm backend pytest
@@ -201,7 +210,7 @@ call every HR endpoint as an employee and expect `403`.
 
 - Leave management (so there is no *On leave* status in attendance yet)
 - Holiday calendar (only Saturday / Sunday are treated as non-working days)
-- Email notifications
+- Email notifications (the password reset link is shown on screen / in the log instead)
 - HTTPS with a self-signed certificate
 - Dark mode
 - Grafana dashboard (Prometheus only)
@@ -289,8 +298,8 @@ Full interactive docs: **http://employee.stpl/api/docs**. Every error has the sa
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/auth/login`, `/refresh`, `/logout`, `/change-password`, `GET /api/auth/me` |
-| Employees | `GET/POST /api/employees`, `GET/PATCH /api/employees/{id}`, `POST .../deactivate`, `.../reactivate`, `GET/PATCH /api/employees/me`, `GET /api/departments` |
+| Auth | `POST /api/auth/login`, `/refresh`, `/logout`, `/change-password`, `/forgot-password`, `/reset-password`, `GET /api/auth/reset-password/validate`, `GET /api/auth/me` |
+| Employees | `GET/POST /api/employees`, `GET/PATCH /api/employees/{id}`, `POST .../deactivate`, `.../reactivate`, `.../reset-password`, `GET/PATCH /api/employees/me`, `GET /api/departments` |
 | Onboarding | `GET /api/onboarding`, `GET /api/employees/{id}/checklist?kind=`, `PATCH /api/checklist-items/{id}`, `POST /api/employees/{id}/activate`, documents upload / list / download |
 | Attendance | `POST /api/attendance/check-in`, `/check-out`, `GET /today`, `GET /me?month=`, `GET /report`, `PUT /correct`, `GET /export?month=` |
 | Exits | `POST /api/exits/resign`, `POST /api/exits`, `GET /api/exits`, `POST /api/exits/{id}/approve`, `/reject`, `/close` |
