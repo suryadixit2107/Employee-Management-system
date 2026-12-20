@@ -198,7 +198,7 @@ export default function LoginPage() {
                   key={a.email}
                   type="button"
                   onClick={() => fillDemo(a.email)}
-                  className="rounded-lg border border-brand-200 bg-white px-3 py-2 text-left text-xs hover:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                  className="rounded-lg border border-brand-200 bg-surface px-3 py-2 text-left text-xs hover:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   <span className="block font-semibold text-slate-800">{a.role}</span>
                   <span className="block truncate text-slate-500">{a.email}</span>

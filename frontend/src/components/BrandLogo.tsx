@@ -12,7 +12,7 @@ export default function BrandLogo({ tone = "dark", size = "sm", showName = true 
   if (size === "lg") {
     return (
       <div className="flex items-center gap-4">
-        <span className={tone === "light" ? "rounded-2xl bg-white px-4 py-3 shadow-lg shadow-black/10" : ""}>
+        <span className={tone === "light" ? "rounded-2xl bg-surface px-4 py-3 shadow-lg shadow-black/10" : ""}>
           <OjiLogo variant="full" className="h-16 w-auto" title="OJI - Community Convenience" />
         </span>
         {showName && (

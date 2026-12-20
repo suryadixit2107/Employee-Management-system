@@ -127,7 +127,7 @@ export default function AttendanceTrend({ days }: { days: TrendDay[] }) {
           {/* tooltip */}
           {hovered && active !== null && (
             <div
-              className="pointer-events-none absolute top-0 z-10 w-40 rounded-lg border border-slate-200 bg-white p-2.5 text-xs shadow-lg"
+              className="pointer-events-none absolute top-0 z-10 w-40 rounded-lg border border-slate-200 bg-surface p-2.5 text-xs shadow-lg"
               style={
                 active < days.length / 2
                   ? { left: `calc(${((active + 1) / days.length) * 100}% + 6px)` }

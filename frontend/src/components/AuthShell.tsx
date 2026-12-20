@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import BrandLogo from "./BrandLogo";
+import ThemeToggle from "./ThemeToggle";
 
 const HIGHLIGHTS = [
   { title: "Onboarding", text: "Checklists and documents for every new hire" },
@@ -46,7 +47,8 @@ export default function AuthShell({ title, subtitle, children }: { title: string
         <p className="relative text-xs text-white/75">OJI Parivaar &middot; OJI Vyapaar &middot; One digital ecosystem</p>
       </aside>
 
-      <main className="flex flex-1 flex-col">
+      <main className="relative flex flex-1 flex-col">
+        <ThemeToggle className="absolute right-4 top-4" />
         <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
           <div className="w-full max-w-md">
             <div className="mb-8 lg:hidden">

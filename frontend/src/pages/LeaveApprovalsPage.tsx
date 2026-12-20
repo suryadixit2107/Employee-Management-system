@@ -69,7 +69,7 @@ export default function LeaveApprovalsPage() {
             aria-selected={filter === f.value}
             onClick={() => setFilter(f.value)}
             className={`rounded-full px-3 py-1 text-sm font-medium transition ${
-              filter === f.value ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-brand-50"
+              filter === f.value ? "bg-brand-600 text-white" : "bg-surface text-slate-600 ring-1 ring-slate-200 hover:bg-brand-50"
             }`}
           >
             {f.label}

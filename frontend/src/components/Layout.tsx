@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { labelOf } from "../utils/format";
 import BrandLogo from "./BrandLogo";
+import ThemeToggle from "./ThemeToggle";
 
 interface NavItem {
   to: string;
@@ -77,7 +78,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen">
       {/* top bar */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-surface/95 px-4 backdrop-blur">
         <div className="flex items-center gap-3">
           <button
             className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden"
@@ -111,6 +112,7 @@ export default function Layout() {
               .join("")
               .toUpperCase()}
           </span>
+          <ThemeToggle />
           <button className="btn-secondary" onClick={handleLogout}>
             Sign out
           </button>
@@ -119,14 +121,14 @@ export default function Layout() {
 
       <div className="flex">
         {/* sidebar on desktop */}
-        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white p-3 md:block md:min-h-[calc(100vh-4rem)]">
+        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-surface p-3 md:block md:min-h-[calc(100vh-4rem)]">
           {nav}
         </aside>
 
         {/* slide-in menu on mobile */}
         {menuOpen && (
           <div className="fixed inset-0 top-16 z-20 bg-black/30 md:hidden" onClick={() => setMenuOpen(false)}>
-            <aside className="h-full w-64 bg-white p-3 shadow-lg" onClick={(e) => e.stopPropagation()}>
+            <aside className="h-full w-64 bg-surface p-3 shadow-lg" onClick={(e) => e.stopPropagation()}>
               {nav}
             </aside>
           </div>

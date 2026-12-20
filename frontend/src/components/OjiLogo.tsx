@@ -23,8 +23,8 @@ export default function OjiLogo({ variant = "wordmark", className = "", title = 
         </linearGradient>
         <linearGradient id={`${id}-text`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#C8282D" />
-          <stop offset="0.55" stopColor="#8E1A1D" />
-          <stop offset="1" stopColor="#120303" />
+          <stop offset="0.55" style={{ stopColor: "var(--logo-mid, #8E1A1D)" }} />
+          <stop offset="1" style={{ stopColor: "var(--logo-ink, #120303)" }} />
         </linearGradient>
       </defs>
 
@@ -64,7 +64,7 @@ export default function OjiLogo({ variant = "wordmark", className = "", title = 
           x="590"
           y="838"
           textAnchor="middle"
-          fill="#231F20"
+          style={{ fill: "var(--logo-tagline, #231F20)" }}
           fontFamily='"Wix Madefor Text", "Segoe UI", Arial, sans-serif'
           fontSize="62"
           fontWeight="500"
