@@ -63,4 +63,18 @@ def test_threshold_is_configurable():
 
 def test_summary_counts():
     summary = rules.summarize([rules.PRESENT, rules.LATE, rules.ABSENT, rules.WEEKEND, rules.WORKING])
-    assert summary == {"present": 2, "late": 1, "half_day": 0, "absent": 1}
+    assert summary == {"present": 2, "late": 1, "half_day": 0, "absent": 1, "on_leave": 0}
+
+
+def test_no_check_in_on_approved_leave_is_on_leave():
+    monday = date(2026, 12, 14)
+    assert rules.day_status(monday, TODAY, None, None, 4.0, OFFICE_START, on_leave=True) == rules.ON_LEAVE
+    # weekend stays weekend, and a check-in wins over leave
+    assert rules.day_status(date(2026, 12, 13), TODAY, None, None, 4.0, OFFICE_START, on_leave=True) == rules.WEEKEND
+    check_in = datetime(2026, 12, 14, 9, 0)
+    check_out = datetime(2026, 12, 14, 18, 0)
+    assert rules.day_status(monday, TODAY, check_in, check_out, 4.0, OFFICE_START, on_leave=True) == rules.PRESENT
+
+
+def test_summary_counts_on_leave():
+    assert rules.summarize([rules.ON_LEAVE, rules.ON_LEAVE, rules.ABSENT])["on_leave"] == 2

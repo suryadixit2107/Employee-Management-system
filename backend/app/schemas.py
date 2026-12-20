@@ -228,6 +228,52 @@ class AttendanceCorrection(BaseModel):
     reason: str = Field(min_length=5, max_length=500)
 
 
+# ---------- leave ----------
+
+class LeaveApply(BaseModel):
+    leave_type: str = Field(pattern="^(casual|sick|earned)$")
+    start_date: date
+    end_date: date
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class LeaveDecision(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
+
+
+class LeaveOut(BaseModel):
+    id: int
+    employee_id: int
+    employee_code: str
+    full_name: str
+    department_name: str | None
+    leave_type: str
+    start_date: date
+    end_date: date
+    days: int
+    reason: str
+    status: str
+    decided_by_name: str | None
+    decided_at: datetime | None
+    decision_note: str | None
+    created_at: datetime
+    can_decide: bool = False  # for the current user
+
+
+class LeaveBalance(BaseModel):
+    leave_type: str
+    quota: int
+    used: int
+    pending: int
+    available: int
+
+
+class MyLeaves(BaseModel):
+    year: int
+    balances: list[LeaveBalance]
+    requests: list[LeaveOut]
+
+
 # ---------- exits ----------
 
 class ResignIn(BaseModel):
@@ -283,8 +329,10 @@ class HRDashboard(BaseModel):
     today_present: int
     today_late: int
     today_absent: int
+    today_on_leave: int
     open_onboardings: int
     open_exits: int
+    pending_leaves: int
 
 
 class AuditLogOut(BaseModel):

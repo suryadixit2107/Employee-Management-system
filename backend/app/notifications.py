@@ -61,3 +61,45 @@ def temporary_password_by_hr(emp: Employee, temp_password: str) -> None:
         ],
         ("Sign in", link("/login")),
     )
+
+
+# ---------- leave ----------
+
+LEAVE_LABEL = {"casual": "Casual", "sick": "Sick", "earned": "Earned"}
+
+
+def _leave_dates(leave) -> str:
+    if leave.start_date == leave.end_date:
+        return leave.start_date.strftime("%d %b %Y")
+    return f"{leave.start_date.strftime('%d %b %Y')} to {leave.end_date.strftime('%d %b %Y')}"
+
+
+def leave_applied(leave, approvers: list[str]) -> None:
+    emp = leave.employee
+    send_email(
+        approvers,
+        f"Leave request from {emp.full_name} ({LEAVE_LABEL[leave.leave_type]}, {leave.days} day(s))",
+        [
+            f"{emp.full_name} ({emp.employee_code}) has applied for {LEAVE_LABEL[leave.leave_type].lower()} leave.",
+            f"Dates: {_leave_dates(leave)} - {leave.days} working day(s).",
+            f"Reason: {leave.reason}",
+        ],
+        ("Review leave requests", link("/leave")),
+    )
+
+
+def leave_decided(leave) -> None:
+    emp = leave.employee
+    approved = leave.status == "approved"
+    paragraphs = [
+        f"Hi {first_name(emp)}, your {LEAVE_LABEL[leave.leave_type].lower()} leave for {_leave_dates(leave)} "
+        f"has been {'approved' if approved else 'rejected'}.",
+    ]
+    if leave.decision_note:
+        paragraphs.append(f"Note: {leave.decision_note}")
+    send_email(
+        emp.user.email,
+        f"Your leave has been {'approved' if approved else 'rejected'}",
+        paragraphs,
+        ("View my leave", link("/my-leave")),
+    )

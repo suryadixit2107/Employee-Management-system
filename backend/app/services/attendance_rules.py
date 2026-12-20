@@ -5,6 +5,7 @@ Rules:
 - worked less than HALF_DAY_HOURS (default 4)        -> half_day
 - checked in after OFFICE_START_TIME (default 09:30) -> late
 - no check-in on a working day                       -> absent
+- no check-in on a day of approved leave             -> on_leave
 - Saturday / Sunday without a check-in               -> weekend
 - forgot to check out on a past day                  -> half_day (hours unknown)
 """
@@ -16,6 +17,7 @@ HALF_DAY = "half_day"
 ABSENT = "absent"
 WEEKEND = "weekend"
 WORKING = "working"  # checked in today, not checked out yet
+ON_LEAVE = "on_leave"  # approved leave and no check-in
 
 
 def calculate_hours(check_in: datetime | None, check_out: datetime | None) -> float | None:
@@ -41,9 +43,12 @@ def day_status(
     check_out: datetime | None,
     half_day_hours: float,
     office_start: time,
+    on_leave: bool = False,
 ) -> str:
     if check_in is None:
-        return WEEKEND if is_weekend(day) else ABSENT
+        if is_weekend(day):
+            return WEEKEND
+        return ON_LEAVE if on_leave else ABSENT
 
     if check_out is None:
         if day == today:
@@ -60,7 +65,7 @@ def day_status(
 
 def summarize(statuses: list[str]) -> dict:
     """Count of each status, used for the monthly summary cards."""
-    summary = {PRESENT: 0, LATE: 0, HALF_DAY: 0, ABSENT: 0}
+    summary = {PRESENT: 0, LATE: 0, HALF_DAY: 0, ABSENT: 0, ON_LEAVE: 0}
     for status in statuses:
         if status == WORKING:
             summary[PRESENT] += 1

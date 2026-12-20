@@ -5,13 +5,24 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_employee, require_hr
-from app.models import Attendance, ChecklistKind, Department, Employee, EmployeeStatus, ExitRequest, User
+from app.models import (
+    Attendance,
+    ChecklistKind,
+    Department,
+    Employee,
+    EmployeeStatus,
+    ExitRequest,
+    LeaveRequest,
+    LeaveStatus,
+    User,
+)
 from app.routers import exits as exits_router
 from app.routers.attendance import month_attendance, today_status
 from app.routers.employees import to_out
 from app.schemas import CountItem, EmployeeDashboard, HRDashboard
 from app.services.attendance_rules import is_weekend, parse_office_start
 from app.services.checklists import get_checklist
+from app.services.leaves import approved_leave_days
 from app.timeutils import today_local
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -65,7 +76,17 @@ def hr_dashboard(db: Session = Depends(get_db), _: User = Depends(require_hr)):
     ).all()
     office_start = parse_office_start(get_settings().office_start_time)
     late = sum(1 for a in checked_in if a.check_in.time() > office_start)
-    absent = 0 if is_weekend(today) else max(expected - len(checked_in), 0)
+    checked_in_ids = {a.employee_id for a in checked_in}
+    active_ids = db.scalars(
+        select(Employee.id).where(Employee.status != EmployeeStatus.EXITED.value, Employee.date_of_joining <= today)
+    ).all()
+    on_leave = 0 if is_weekend(today) else sum(
+        1 for emp_id, _ in approved_leave_days(db, today, today, list(active_ids)) if emp_id not in checked_in_ids
+    )
+    absent = 0 if is_weekend(today) else max(expected - len(checked_in) - on_leave, 0)
+    pending_leaves = db.scalar(
+        select(func.count()).select_from(LeaveRequest).where(LeaveRequest.status == LeaveStatus.PENDING.value)
+    )
 
     open_exits = db.scalar(
         select(func.count()).select_from(ExitRequest).where(ExitRequest.status.in_(exits_router.OPEN_STATUSES))
@@ -79,6 +100,8 @@ def hr_dashboard(db: Session = Depends(get_db), _: User = Depends(require_hr)):
         today_present=len(checked_in),
         today_late=late,
         today_absent=absent,
+        today_on_leave=on_leave,
         open_onboardings=status_counts.get(EmployeeStatus.ONBOARDING.value, 0),
         open_exits=open_exits,
+        pending_leaves=pending_leaves,
     )

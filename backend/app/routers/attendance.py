@@ -17,6 +17,7 @@ from app.models import Attendance, Employee, EmployeeStatus, User
 from app.routers.employees import get_employee_or_404
 from app.schemas import AttendanceCorrection, AttendanceDay, AttendanceReportRow, MonthAttendance
 from app.services import attendance_rules as rules
+from app.services.leaves import approved_leave_days
 from app.timeutils import now_local, today_local
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
@@ -25,7 +26,7 @@ settings = get_settings()
 MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 
 
-def _status(day: date, record: Attendance | None) -> str:
+def _status(day: date, record: Attendance | None, on_leave: bool = False) -> str:
     return rules.day_status(
         day=day,
         today=today_local(),
@@ -33,16 +34,17 @@ def _status(day: date, record: Attendance | None) -> str:
         check_out=record.check_out if record else None,
         half_day_hours=settings.half_day_hours,
         office_start=rules.parse_office_start(settings.office_start_time),
+        on_leave=on_leave,
     )
 
 
-def _to_day(day: date, record: Attendance | None) -> AttendanceDay:
+def _to_day(day: date, record: Attendance | None, on_leave: bool = False) -> AttendanceDay:
     return AttendanceDay(
         work_date=day,
         check_in=record.check_in if record else None,
         check_out=record.check_out if record else None,
         total_hours=record.total_hours if record else None,
-        status=_status(day, record),
+        status=_status(day, record, on_leave),
         is_corrected=record.is_corrected if record else False,
     )
 
@@ -76,7 +78,8 @@ def month_attendance(db: Session, emp: Employee, month: str) -> MonthAttendance:
     start = max(start, emp.date_of_joining)
     end = min(end, today_local())
     records = _records_by_day(db, emp.id, start, end)
-    days = [_to_day(d, records.get(d)) for d in _days(start, end)] if start <= end else []
+    leave = approved_leave_days(db, start, end, [emp.id]) if start <= end else set()
+    days = [_to_day(d, records.get(d), (emp.id, d) in leave) for d in _days(start, end)] if start <= end else []
     return MonthAttendance(month=month, days=days, summary=rules.summarize([d.status for d in days]))
 
 
@@ -86,7 +89,8 @@ def month_attendance(db: Session, emp: Employee, month: str) -> MonthAttendance:
 def today_status(emp: Employee = Depends(get_current_employee), db: Session = Depends(get_db)):
     today = today_local()
     record = db.scalar(select(Attendance).where(Attendance.employee_id == emp.id, Attendance.work_date == today))
-    return _to_day(today, record)
+    on_leave = (emp.id, today) in approved_leave_days(db, today, today, [emp.id])
+    return _to_day(today, record, on_leave)
 
 
 @router.post("/check-in", response_model=AttendanceDay)
@@ -144,13 +148,14 @@ def _report_rows(
         select(Attendance).where(Attendance.work_date >= start, Attendance.work_date <= end)
     ).all()
     by_key = {(r.employee_id, r.work_date): r for r in records}
+    leave = approved_leave_days(db, start, end, [e.id for e in employees])
 
     rows = []
     for day in _days(start, end):
         for emp in employees:
             if day < emp.date_of_joining:
                 continue
-            day_info = _to_day(day, by_key.get((emp.id, day)))
+            day_info = _to_day(day, by_key.get((emp.id, day)), (emp.id, day) in leave)
             rows.append(
                 AttendanceReportRow(
                     **day_info.model_dump(),
@@ -168,7 +173,7 @@ def attendance_report(
     start: date | None = None,
     end: date | None = None,
     department_id: int | None = None,
-    status: str | None = Query(default=None, description="present, late, half_day, absent, weekend, working"),
+    status: str | None = Query(default=None, description="present, late, half_day, absent, on_leave, weekend, working"),
     db: Session = Depends(get_db),
     _: User = Depends(require_hr),
 ):

@@ -6,9 +6,9 @@ empty. So `docker compose down -v && docker compose up` gives a fresh copy.
 Run manually with:  python -m app.seed
 """
 import random
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -22,6 +22,9 @@ from app.models import (
     EmployeeStatus,
     ExitRequest,
     ExitStatus,
+    LeaveRequest,
+    LeaveStatus,
+    LeaveType,
     User,
 )
 from app.security import hash_password
@@ -68,6 +71,64 @@ def seed_attendance(db: Session, emp: Employee, rng: random.Random, days: int = 
             end = start + timedelta(hours=8, minutes=rng.randint(0, 90))
         db.add(Attendance(employee_id=emp.id, work_date=day, check_in=start, check_out=end,
                           total_hours=calculate_hours(start, end)))
+
+
+def working_span(start: date, count: int) -> tuple[date, date]:
+    """count working days from start (moved off weekends), kept inside one year."""
+    while is_weekend(start):
+        start += timedelta(days=1)
+    days, day = [], start
+    while len(days) < count:
+        if not is_weekend(day):
+            days.append(day)
+        day += timedelta(days=1)
+    if days[-1].year != days[0].year:
+        return working_span(date(days[-1].year, 1, 1), count)
+    return days[0], days[-1]
+
+
+def seed_leaves(db: Session, employees: dict[str, Employee]) -> None:
+    """A few leave requests so every screen has something to show."""
+    today = today_local()
+    hr_user = employees["hr@employee.stpl"].user_id
+    ananya_user = employees["ananya.iyer@employee.stpl"].user_id
+    sneha = employees["sneha.patel@employee.stpl"]
+
+    def add(email, leave_type, span, reason, status, decided_by=None, note=None):
+        emp = employees[email]
+        start, end = span
+        if start < emp.date_of_joining:
+            return
+        db.add(LeaveRequest(
+            employee_id=emp.id, leave_type=leave_type, start_date=start, end_date=end,
+            days=sum(1 for i in range((end - start).days + 1) if not is_weekend(start + timedelta(days=i))),
+            reason=reason, status=status, decided_by_id=decided_by,
+            decided_at=now_local() if decided_by else None, decision_note=note,
+        ))
+        if status == LeaveStatus.APPROVED.value and start <= today:
+            # nobody checks in while on leave
+            db.execute(delete(Attendance).where(
+                Attendance.employee_id == emp.id, Attendance.work_date >= start, Attendance.work_date <= end,
+            ))
+
+    # Rahul took two days of casual leave a couple of weeks ago (approved by his manager Ananya)
+    past_start = today - timedelta(days=14)
+    if past_start.year == today.year:
+        add("rahul.verma@employee.stpl", LeaveType.CASUAL.value, working_span(past_start, 2),
+            "Family function in Jaipur", LeaveStatus.APPROVED.value, ananya_user, "Enjoy!")
+    # Sneha is out sick today
+    if not is_weekend(today):
+        add("sneha.patel@employee.stpl", LeaveType.SICK.value, (today, today),
+            "Fever, resting at home", LeaveStatus.APPROVED.value, hr_user)
+    # Vikram (reports to Sneha) is waiting for an answer
+    add("vikram.singh@employee.stpl", LeaveType.CASUAL.value, working_span(today + timedelta(days=7), 2),
+        "Sister's wedding", LeaveStatus.PENDING.value)
+    # Karan has earned leave booked for later
+    add("karan.mehta@employee.stpl", LeaveType.EARNED.value, working_span(today + timedelta(days=20), 3),
+        "Trip to Manali", LeaveStatus.APPROVED.value, ananya_user)
+    # Neha (new joiner) asked for an extra day and was turned down
+    add("neha.gupta@employee.stpl", LeaveType.CASUAL.value, working_span(today + timedelta(days=3), 1),
+        "Personal work", LeaveStatus.REJECTED.value, sneha.user_id, "Please pick a day after your onboarding week")
 
 
 def run() -> None:
@@ -138,6 +199,7 @@ def run() -> None:
         first_exit_item.is_done = True
         first_exit_item.done_at = now_local()
 
+        seed_leaves(db, employees)
         db.commit()
         print(f"Seed: created {len(PEOPLE)} users in {len(DEPARTMENTS)} departments")
 

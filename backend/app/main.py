@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from app.database import SessionLocal
 from app.errors import AppError, register_error_handlers
-from app.routers import attendance, audit, auth, dashboard, employees, exits, onboarding
+from app.routers import attendance, audit, auth, dashboard, employees, exits, leaves, onboarding
 from app.services.exits import close_due_exits
 
 logger = logging.getLogger("ems")
@@ -46,7 +46,7 @@ app = FastAPI(
 
 register_error_handlers(app)
 
-for module in (auth, employees, onboarding, attendance, exits, dashboard, audit):
+for module in (auth, employees, onboarding, attendance, leaves, exits, dashboard, audit):
     app.include_router(module.router)
 
 # Prometheus metrics at /api/metrics (request count, latency, etc.)
