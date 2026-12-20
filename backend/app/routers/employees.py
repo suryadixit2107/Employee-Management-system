@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app import notifications
 from app.audit import log_action
 from app.database import get_db
 from app.deps import get_current_employee, get_current_user, is_hr, require_hr
@@ -179,6 +180,7 @@ def create_employee(data: EmployeeCreate, db: Session = Depends(get_db), actor: 
     log_action(db, actor, "employee_created", "employee", emp.id, {"code": emp.employee_code})
     db.commit()
     db.refresh(emp)
+    notifications.welcome(emp, temp_password)
     return EmployeeCreatedOut(employee=to_out(emp), temp_password=temp_password)
 
 
@@ -273,4 +275,5 @@ def reset_employee_password(employee_id: int, db: Session = Depends(get_db), act
     emp.user.token_version += 1  # sign out every device
     log_action(db, actor, "password_reset_by_hr", "employee", emp.id)
     db.commit()
+    notifications.temporary_password_by_hr(emp, temp_password)
     return TempPasswordOut(temp_password=temp_password)

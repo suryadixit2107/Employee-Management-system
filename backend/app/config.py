@@ -23,10 +23,19 @@ class Settings(BaseSettings):
 
     # forgot password: a signed, one-time link that expires after this many minutes
     password_reset_minutes: int = 30
-    # there is no mail server in this project, so for the demo the reset link is shown
-    # on screen (and written to the backend log). Set to false once real email is added.
+    # the link is emailed; for an easy demo it is also shown on screen. False = email only.
     password_reset_show_link: bool = True
     app_base_url: str = "http://employee.stpl"
+
+    # email: in docker this is mailpit (a local mail catcher). Empty host = emails are not sent.
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    mail_from: str = "OJI People Portal <no-reply@employee.stpl>"
+
+    # leave quotas per calendar year (working days)
+    leave_casual_days: int = 12
+    leave_sick_days: int = 10
+    leave_earned_days: int = 15
 
     app_timezone: str = "Asia/Kolkata"
     half_day_hours: float = 4.0

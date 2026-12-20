@@ -46,9 +46,11 @@ export default function ForgotPasswordPage() {
 
         {resetPath && (
           <div className="mt-4 rounded-xl border border-dashed border-brand-300 bg-brand-50 p-4 text-sm">
-            <p className="font-semibold text-brand-800">Demo mode: no mail server is connected</p>
+            <p className="font-semibold text-brand-800">Demo shortcut</p>
             <p className="mt-1 text-slate-600">
-              In production this link is emailed. For this demo it is shown here (and written to the backend log).
+              The email was delivered to the local mail inbox (Mailpit at{" "}
+              <a href="/mail/" target="_blank" rel="noreferrer" className="link">/mail/</a>, on the computer running
+              the app). To make the demo easier, you can also open the link right here.
             </p>
             <Link to={resetPath} className="btn-primary mt-3 w-full">
               Open reset link

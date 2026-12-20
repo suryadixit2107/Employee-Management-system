@@ -54,6 +54,8 @@ services:
         condition: service_started
       prometheus:
         condition: service_started
+      mailpit:
+        condition: service_started
 
   prometheus:
     image: prom/prometheus:v2.54.1
@@ -66,6 +68,17 @@ services:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
       - backend
+
+  # local mail catcher: every email the app sends lands here, nothing leaves the computer.
+  # inbox at http://employee.stpl/mail/ (through the proxy, like prometheus)
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: /mail/
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "500"
 
 volumes:
   db_data:

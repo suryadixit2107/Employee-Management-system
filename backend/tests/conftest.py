@@ -11,6 +11,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["SEED_PASSWORD"] = "Password@123"
+os.environ["SMTP_HOST"] = ""  # tests never talk to a mail server: emails stay in app.mailer.outbox
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -23,6 +24,14 @@ from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
 PASSWORD = "Password@123"
+
+
+@pytest.fixture()
+def outbox():
+    from app.mailer import outbox as box
+
+    box.clear()
+    return box
 
 
 @pytest.fixture()

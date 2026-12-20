@@ -1,10 +1,10 @@
-import logging
 import math
 
 from fastapi import APIRouter, Cookie, Depends, Query, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import notifications
 from app.audit import log_action
 from app.config import get_settings
 from app.database import get_db
@@ -36,7 +36,6 @@ from app.timeutils import now_local
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 settings = get_settings()
-logger = logging.getLogger("ems.auth")
 
 REFRESH_COOKIE = "ems_refresh"
 FORGOT_MESSAGE = "If an account exists for this email, a password reset link has been sent to it."
@@ -197,8 +196,7 @@ def forgot_password(data: ForgotPasswordIn, db: Session = Depends(get_db)):
     link = f"{settings.app_base_url.rstrip('/')}/reset-password?token={token}"
     log_action(db, user, "password_reset_requested", "user", user.id)
     db.commit()
-    # no mail server in this project: the "email" is written to the backend log
-    logger.warning("Password reset link for %s (valid %s min): %s", user.email, settings.password_reset_minutes, link)
+    notifications.password_reset_link(user, link)  # delivered to mailpit in docker
 
     return ForgotPasswordOut(message=FORGOT_MESSAGE, reset_link=link if settings.password_reset_show_link else None)
 
