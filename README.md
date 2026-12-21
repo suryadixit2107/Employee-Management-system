@@ -8,14 +8,14 @@ process exits. Everything runs in Docker and opens at **http://employee.stpl**.
 
 ## Live demo
 
-**👉 https://ships-miracle-copied-dim.trycloudflare.com**
+**👉 https://oji-ems.onrender.com**
 
 Sign in with `hr@employee.stpl` / `Password@123` (or open **Demo accounts** on the login page and pick one).
 Works on phones and in private browser windows.
 
-> The demo runs on the author's computer through a Cloudflare tunnel, so it is online only while that
-> computer is on, and the link changes when the tunnel restarts. If it does not open, run the app
-> locally with the Quick start below.
+> Hosted on Render's free plan (see `render.yaml` and `Dockerfile.cloud`). It sleeps after 15 minutes
+> without visitors, so the first visit can take about a minute to load. Emails are not sent in the cloud
+> (no Mailpit there); run the app locally with the Quick start below to see the full setup.
 
 ---
 
