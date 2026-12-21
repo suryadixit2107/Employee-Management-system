@@ -1,0 +1,33 @@
+# Render Blueprint: runs the app in the cloud, independent of this laptop.
+# Render dashboard -> New -> Blueprint -> pick this repo -> Apply.
+# Free plan: the app sleeps after 15 minutes without visitors; the next visit wakes it (~1 minute).
+databases:
+  - name: ems-db
+    plan: free
+    databaseName: ems
+    user: ems
+
+services:
+  - type: web
+    name: oji-ems
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ems-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: PASSWORD_RESET_SHOW_LINK
+        value: "true"
+      # no mail server in the cloud: emails are only logged
+      - key: SMTP_HOST
+        value: ""

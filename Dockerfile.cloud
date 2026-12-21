@@ -1,0 +1,29 @@
+# One-container build for a cloud host (Render, see render.yaml).
+# docker compose does NOT use this file: locally nginx serves the website and proxies the API.
+# Here the React build is copied into the API image and FastAPI serves both.
+
+# ---- stage 1: build the React app ----
+FROM node:20-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+COPY frontend/ .
+RUN npm run build
+
+# ---- stage 2: the API, with the website in /app/static ----
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    STATIC_DIR=/app/static
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/ .
+COPY --from=web /web/dist /app/static
+RUN useradd --create-home appuser \
+    && mkdir -p /app/uploads \
+    && chown -R appuser:appuser /app \
+    && chmod +x start.sh
+USER appuser
+EXPOSE 8000
+CMD ["./start.sh"]

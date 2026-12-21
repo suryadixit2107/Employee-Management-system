@@ -1,0 +1,9 @@
+# used only by Dockerfile.cloud (build context = repo root)
+.git
+.env
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/*.db
+backend/uploads

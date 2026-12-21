@@ -1,11 +1,15 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 
+from app.config import get_settings
 from app.database import SessionLocal
 from app.errors import AppError, register_error_handlers
 from app.routers import attendance, audit, auth, dashboard, employees, exits, leaves, onboarding
@@ -64,3 +68,29 @@ def health():
     except Exception:
         raise AppError(503, "Database is not reachable")
     return {"status": "ok", "database": "ok"}
+
+
+# ---- cloud deploy only: serve the React build from the API (see Dockerfile.cloud) ----
+_static = Path(get_settings().static_dir) if get_settings().static_dir else None
+if _static and (_static / "index.html").is_file():
+    _static = _static.resolve()
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        return response
+
+    app.mount("/assets", StaticFiles(directory=_static / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        """Files from the build (favicon, fonts...), otherwise index.html for React Router."""
+        if path.startswith("api/"):
+            raise AppError(404, "Not found")
+        file = (_static / path).resolve()
+        if path and file.is_file() and _static in file.parents:
+            return FileResponse(file)
+        return FileResponse(_static / "index.html")

@@ -46,6 +46,10 @@ class Settings(BaseSettings):
 
     seed_password: str = "Password@123"
 
+    # cloud deploy only (Dockerfile.cloud): folder with the built React app. The API then serves
+    # the website too, so one container is enough. Empty = off (docker compose uses nginx instead).
+    static_dir: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
