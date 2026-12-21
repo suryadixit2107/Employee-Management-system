@@ -8,7 +8,7 @@ process exits. Everything runs in Docker and opens at **http://employee.stpl**.
 
 ## Live demo
 
-**👉 https://benefits-arts-proceed-subscribers.trycloudflare.com**
+**👉 https://ships-miracle-copied-dim.trycloudflare.com**
 
 Sign in with `hr@employee.stpl` / `Password@123` (or open **Demo accounts** on the login page and pick one).
 Works on phones and in private browser windows.
